@@ -38,6 +38,19 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
     input.dispatchEvent(new w.Event('input'));
     return [...d.querySelectorAll('.site-search-hit')];
   };
+  for (const [queries, url, term] of [
+    [['七年级上册名词', '七年级 上册 名词', '７年级上学期名词', '七年级 上 名词'],
+      '/english/junior-g7a-02.html', '七年级 · 上'],
+    [['八年级下册被动语态', '8年级 下学期 被动语态'],
+      '/english/junior-g8b-01.html', '八年级 · 下'],
+  ]) {
+    for (const query of queries) {
+      const hits = results(query);
+      assert.equal(hits[0] && new URL(hits[0].href).pathname, url, query + ' first result from ' + path);
+      assert.ok(hits.filter(a=>new URL(a.href).pathname.startsWith('/english/')).every(a=>a.textContent.includes(term)), query);
+    }
+  }
+  assert.equal(results('七年级上册尿苷衍生物').filter(a=>new URL(a.href).pathname.startsWith('/english/')).length, 0);
   const roomQueries = ['南昌麻将', '好友开房', '好友联机', '开房间', '房间号', '跑得快联机', '在线跑得快', '跑得快房间', '南昌麻将联机',
     '房间码', '六位房间码', '六位房间号', '6位房间号', '６位 房间号', '好友牌桌', '加入房间', '跑得快 联机', '跑得快 开房', '南昌麻将 开房',
     '6位房间码', '６位 房间码', '输入房间码', '跑得快好友开房', '跑得快房间码', '南昌麻将房间码？',

@@ -43,6 +43,14 @@
             .trim();
     }
 
+    function schoolQuery(query) {
+        const match = /^(?:([3-9三四五六七八九])年级|(高[一二三]))\s*([上下])(?:学期|册|(?=\s|$))\s*(.*)$/.exec(query);
+        if (!match) return null;
+        const [, level, high, semester, topic] = match;
+        const grade = high || (/^[3-9]$/.test(level) ? '三四五六七八九'[Number(level) - 3] : level) + '年级';
+        return { grade, semester, topic };
+    }
+
     function subsequence(needle, hay) {
         let i = 0;
         for (let j = 0; j < hay.length && i < needle.length; j += 1) {
@@ -116,6 +124,14 @@
         return score;
     }
 
+    function scoreForQuery(item, query, school) {
+        if (!school || item.series !== 'english' || item.kind !== 'lesson') return scoreItem(item, query);
+        // The index publishes the grade in era and the term as the second label in question.
+        if (item.era !== school.grade || item.question.split(' · ', 2)[1] !== school.semester) return 0;
+        const score = school.topic ? scoreItem(item, school.topic) : 24;
+        return score >= 18 ? score + 120 : 0;
+    }
+
     function highlight(text, query) {
         const source = String(text || '');
         const q = query.trim();
@@ -141,8 +157,9 @@
         }
         const normalizedQuery = normalize(query);
         const preferred = preferredPath(normalizedQuery);
+        const school = schoolQuery(normalizedQuery);
         const ranked = index
-            .map((item) => ({ item, score: scoreItem(item, normalizedQuery), promoted: preferred === item.url }))
+            .map((item) => ({ item, score: scoreForQuery(item, normalizedQuery, school), promoted: preferred === item.url }))
             .filter((entry) => entry.promoted || entry.score >= 18)
             .sort((a, b) => Number(b.promoted) - Number(a.promoted) || b.score - a.score)
             .slice(0, 20);

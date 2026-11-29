@@ -49,18 +49,18 @@ return n;
 
 async function testProgress(){
  const key='mylog-progress-v1', prior='{"rl:16-dqn":7,"llm:001-lstm":11}', target='rl:61-cpo';
- const open=raw=>{
+ const open=(raw,shared={record:raw})=>{
   const w=new Window({url:'https://mylog.test/rl/61-cpo.html'}),d=w.document;
   d.write('<div id="article-body"></div><nav id="article-nav"></nav>');
-  let record=raw, reads=0, writes=0, failRead=false, failWrite=false;
+  let reads=0, writes=0, failRead=false, failWrite=false;
   Object.defineProperty(w,'localStorage',{value:{
-   getItem(k){assert.equal(k,key);reads++;if(failRead){failRead=false;throw Error('blocked read');}return record;},
-   setItem(k,v){assert.equal(k,key);writes++;if(failWrite)throw Error('blocked write');record=v;}
+   getItem(k){assert.equal(k,key);reads++;if(failRead){failRead=false;throw Error('blocked read');}return shared.record;},
+   setItem(k,v){assert.equal(k,key);writes++;if(failWrite)throw Error('blocked write');shared.record=v;}
   }});
   w.ReadingGuide={mount(){}};
   w.SERIES_POSTS=[{day:61,slug:'61-cpo',kind:'paper'}];
   w.eval(fs.readFileSync(root+'/js/reader.js','utf8'));
-  return {w,d,record:()=>record,counts:()=>[reads,writes],failRead:()=>failRead=true,failWrite:()=>failWrite=true};
+  return {w,d,record:()=>shared.record,counts:()=>[reads,writes],failRead:()=>failRead=true,failWrite:()=>failWrite=true};
  };
  let t=open(prior);
  try{
@@ -79,6 +79,34 @@ async function testProgress(){
    t.w.SeriesReader.init();t.d.getElementById('mark-read-button').click();
    assert.equal(t.record(),raw);assert.equal(t.counts()[1],0);
   }finally{await t.w.happyDOM.close();}
+ }
+ // Two article views show the same action, even after the first one writes.
+ for(const displayedRead of [true,false]){
+  const seeded={...JSON.parse(prior),...(displayedRead?{[target]:19}:{})};
+  const shared={record:JSON.stringify(seeded)},a=open(null,shared),b=open(null,shared);
+  try{
+   const button=t=>t.d.getElementById('mark-read-button');
+   for(const tab of [a,b]){
+    if(!displayedRead)tab.failRead(); // Prevent auto-mark in both tabs on first load.
+    tab.w.SeriesReader.init();
+    assert.equal(tab.counts()[1],0);
+    assert.equal(button(tab).classList.contains('is-read'),displayedRead);
+   }
+   button(a).click();
+   const first=shared.record,after=JSON.parse(first);
+   assert.equal(a.counts()[1],1);
+   assert.equal(Boolean(after[target]),!displayedRead);
+   if(!displayedRead)assert.ok(Number.isInteger(after[target]));
+   assert.equal(button(b).classList.contains('is-read'),displayedRead,'the other view has not repainted');
+   button(b).click();
+   assert.equal(shared.record,first,'stale click must preserve the requested state and its timestamp');
+   assert.equal(b.counts()[1],0,'already fulfilled action makes no storage write');
+   assert.equal(button(b).classList.contains('is-read'),!displayedRead);
+   assert.equal(after['rl:16-dqn'],7);assert.equal(after['llm:001-lstm'],11);
+   button(b).click();
+   assert.equal(Boolean(JSON.parse(shared.record)[target]),displayedRead,'fresh render still supports reversal');
+   assert.equal(b.counts()[1],1);
+  }finally{await Promise.all([a.w.happyDOM.close(),b.w.happyDOM.close()]);}
  }
  t=open(null);try{
   t.w.SeriesReader.init();assert.deepEqual(Object.keys(JSON.parse(t.record())),[target]);

@@ -183,7 +183,7 @@
             : '<i class="fa fa-bookmark-o"></i> 标为已读';
         button.classList.toggle('is-read', read);
         button.onclick = () => {
-            changeRead(series, slug, read => !read);
+            changeRead(series, slug, () => !read, true);
             renderProgressButton(series, slug);
         };
     }

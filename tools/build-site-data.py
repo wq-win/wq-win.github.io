@@ -112,6 +112,8 @@ EXTRA_EDGES = [
     ("rl:54-dapo", "llm:097-dapo"),
     ("rl:12-gps", "robot-learn:009-gps"),
     ("rl:23-gail", "robot-learn:015-gail"),
+    ("rl:99-apprenticeship-irl", "robot-learn:002-apprenticeship"),
+    ("rl:100-maximum-entropy-irl", "robot-learn:003-maxent-irl"),
     ("rl:26-her", "robot-learn:022-her"),
     ("rl:17-ddpg", "robot-learn:011-ddpg"),
     ("rl:30-sac", "robot-learn:025-sac"),
