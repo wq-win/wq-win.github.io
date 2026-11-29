@@ -530,8 +530,15 @@
     function sync() {
         const ended=['cleared','won','lost'].includes(state.state);
         $('level').textContent=state.level;
-        $('mission-title').textContent=mission().mapName+' · '+mission().name;
-        $('mission-goal').textContent=mission().goal+(bestStars[state.level]?' · 最佳 '+'★'.repeat(bestStars[state.level]):'');
+        const {mapName,name,goal,buildLimit}=mission();
+        $('mission-title').textContent=mapName+' · '+name;
+        $('mission-goal').textContent=goal+(bestStars[state.level]?' · 最佳 '+'★'.repeat(bestStars[state.level]):'');
+        const budget=$('mission-build-budget');
+        const buildProgress=buildLimit==null?'':`累计已建 ${state.built}/${buildLimit}`+
+            (state.built>buildLimit?'（已超限，本次无法获得三星）':
+                state.built===buildLimit&&!ended?'（再建一座就超出三星建塔上限）':'');
+        if(budget.textContent!==buildProgress)budget.textContent=buildProgress;
+        budget.hidden=!buildProgress;
         $('mission-tip').textContent=mission().brief+' '+mission().tip;
         $('map-name').textContent=mission().mapName;
         $('wave-total').textContent='/'+E.WAVES_PER_LEVEL;
