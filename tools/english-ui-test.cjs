@@ -172,7 +172,7 @@ const { ROOT, COURSE, loadLessons } = require('./build-english.cjs');
       assert(contrast(palette.focus, palette.paper) >= 3, 'visible keyboard focus contrast');
     }
     const chrome = setup('index.html', 'index.html', 390);
-    chrome.fetch = async () => ({ json: async () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/search-index.json'), 'utf8')) });
+    chrome.fetch = async () => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/search-index.json'), 'utf8')) });
     for (const script of ['site-config.js', 'search.js', 'site-chrome.js']) chrome.eval(fs.readFileSync(path.join(ROOT, 'js', script), 'utf8'));
     chrome.SeriesChrome.mount({ root:'../', active:'english', seriesLabel:'英语学习' });
     await chrome.SiteSearch.init('../');

@@ -77,7 +77,7 @@ const hash = value => crypto.createHash('sha256').update(value).digest('hex');
         assert.equal(formulaCount,217);assert.equal(displayCount,138);
         for(const width of [320,390,1440]) {
             const window=create('01-ddpg.html',width),doc=window.document;
-            window.fetch=async()=>({json:async()=>search});
+            window.fetch=async()=>({ok:true,json:async()=>search});
             for(const file of ['site-config.js','search.js','site-chrome.js','reading-guide.js','reader.js']) window.eval(fs.readFileSync(path.join(ROOT,'js',file),'utf8'));
             window.SeriesChrome.mount({root:'../',active:'dahua-rl',seriesLabel:'大话强化学习算法'});
             window.SeriesReader.init({root:'../'});

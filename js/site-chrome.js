@@ -572,9 +572,9 @@
         <div id="site-search-modal" class="site-search-modal hidden">
             <div class="site-search-panel">
                 <div class="flex items-center gap-3 border-b border-gray-200 pb-3 mb-3">
-                    <i class="fa fa-search text-gray-400"></i>
-                    <input id="site-search-input" type="search" placeholder="搜索课程、论文、概念、演示… 支持模糊匹配" class="flex-1 bg-transparent outline-none text-gray-800">
-                    <kbd class="text-xs text-gray-400 border rounded px-1.5 py-0.5">Esc</kbd>
+                    <i class="fa fa-search text-gray-400" aria-hidden="true"></i>
+                    <input id="site-search-input" type="search" aria-label="搜索全站" placeholder="搜索课程、论文、概念、演示… 支持模糊匹配" class="flex-1 bg-transparent outline-none text-gray-800">
+                    <button id="site-search-close" class="site-search-close" type="button" aria-label="关闭搜索" hidden>关闭</button>
                 </div>
                 <div id="site-search-results" class="max-h-[60vh] overflow-y-auto text-sm"></div>
             </div>

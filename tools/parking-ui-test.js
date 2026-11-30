@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const E=require('../game/js/parking-engine');
 const parkingCSS=fs.readFileSync(path.resolve(__dirname,'../game/assets/parking.css'),'utf8');assert(!parkingCSS.includes('preserve-3d'),'car hit areas must remain in the 2D stacking context');assert(!parkingCSS.includes('rotateX('),'board uses affine tilt for reliable pointer hit testing');assert(!/\.car:hover\{/.test(parkingCSS),'hover must not change button compositing or stacking');assert(/\.board\{overflow:clip\}/.test(parkingCSS),'departing cars must be clipped at the board so animation cannot resize scroll bounds');const root=path.resolve(__dirname,'..');
-const html=fs.readFileSync(path.join(root,'game/parking.html'),'utf8');assert(html.includes('js/parking-engine.js?v=20261120-v6'),'engine cache URL remains unchanged');assert(html.includes('js/parking.js?v=20261122-checkpoint'),'checkpoint release invalidates only controller cache');
+const html=fs.readFileSync(path.join(root,'game/parking.html'),'utf8');assert(html.includes('js/parking-engine.js?v=20261120-v6'),'engine cache URL remains unchanged');assert(html.includes('js/parking.js?v=20261130-departure-focus'),'departure release invalidates only controller cache');
 (async()=>{const {Window}=await import('happy-dom');
 // CSS cascade regression for the clipped desktop controls. Happy DOM does not
 // render geometry; normalize its @media-whitespace parser limitation only here.
@@ -24,12 +24,11 @@ for(const [width,height] of [[1188,761],[1366,768],[800,500],[761,481],[390,844]
 }
 function setup(saved,reduced=true,legacy,withSession=false,primary,shared){const w=new Window({url:'https://example.test/game/parking.html',settings:{disableJavaScriptEvaluation:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});w.document.write(fs.readFileSync(path.join(root,'game/parking.html'),'utf8'));w.matchMedia=()=>({matches:reduced});if(shared)Object.defineProperty(w,'localStorage',{value:shared});if(saved)w.localStorage.setItem('cozy-parking-v3',saved);if(primary)w.localStorage.setItem('cozy-parking-v5',primary);if(legacy)w.localStorage.setItem('cozy-parking-v2',legacy);w.eval(fs.readFileSync(path.join(root,'game/js/parking-engine.js'),'utf8'));if(withSession)w.eval(fs.readFileSync(path.join(root,'game/js/workshop-session.js'),'utf8'));w.eval(fs.readFileSync(path.join(root,'game/js/parking.js'),'utf8'));w.eval(fs.readFileSync(path.join(root,'js/game-view.js'),'utf8'));return w;}
 // Control only the controller's post-boot timers; do not wait on the host clock.
-const timing=setup();
-try{
+function controlTimers(w){
  let now=0,nextId=0;
  const pending=new Map();
- timing.setTimeout=(fn,delay)=>{const id=++nextId;pending.set(id,{fn,due:now+delay});return id;};
- timing.clearTimeout=id=>pending.delete(id);
+ w.setTimeout=(fn,delay)=>{const id=++nextId;pending.set(id,{fn,due:now+delay});return id;};
+ w.clearTimeout=id=>pending.delete(id);
  function advance(ms){
   const end=now+ms;
   for(;;){
@@ -39,6 +38,11 @@ try{
   }
   now=end;
  }
+ return advance;
+}
+const timing=setup();
+try{
+ const advance=controlTimers(timing);
  const click=id=>timing.document.querySelector(`[data-car="${id}"]`).click();
  const clues=()=>[...timing.document.querySelectorAll('.blocked,.obstacle')].map(c=>Number(c.dataset.car)).sort((a,b)=>a-b);
  const progress=()=>timing.localStorage.getItem('cozy-parking-v5');
@@ -60,6 +64,80 @@ try{
  advance(900);
  assert.equal(timing.document.querySelectorAll('.car').length,11,'departure timer still removes the car');
 }finally{await timing.happyDOM.abort();}
+// Last departures restore keyboard focus without letting an older animation claim the win.
+const finishOrder=E.solve(E.LEVELS[0]);
+assert.deepEqual(finishOrder.slice(-3),[10,6,9]);
+function finishing(remaining,reduced=false){
+ const s=E.create(0);
+ for(const id of finishOrder.slice(0,-remaining))assert.ok(E.act(s,id).ok);
+ const w=setup(undefined,reduced,undefined,false,E.save(s));
+ const d=w.document,$=id=>d.getElementById(id),car=id=>d.querySelector(`[data-car="${id}"]`);
+ const depart=(id,keyboard=true)=>{
+  const node=car(id);
+  if(keyboard)node.focus();
+  node.dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:keyboard?0:1}));
+ };
+ return {w,d,$,car,depart,advance:controlTimers(w)};
+}
+{
+ const {w,d,$,car,depart,advance}=finishing(3);
+ try{
+  depart(10);
+  const immediate=d.activeElement;
+  advance(100);$('zoom-in').focus();advance(170);
+  assert.equal(d.activeElement.id,'zoom-in','a departure must not steal focus from zoom at 270 ms');
+  assert.ok(immediate===car(6),'nonfinal keyboard departure immediately focuses a remaining car');
+  assert.equal(car(10),null);
+ }finally{await w.happyDOM.abort();}
+}
+{
+ const {w,d,$,car,depart,advance}=finishing(2);
+ try{
+  depart(6);advance(150);depart(9,false);
+  const completed=w.localStorage.getItem('cozy-parking-v5');
+  assert.deepEqual(JSON.parse(completed).remaining,[],'win is saved at the action, not after animation');
+  const resumed=setup(undefined,false,undefined,false,completed);
+  assert.equal(resumed.document.getElementById('win-card').hidden,false,'reload is not gated on an old animation');
+  await resumed.happyDOM.abort();
+  advance(120);
+  assert.equal(car(6),null);
+  assert.ok(car(9)?.classList.contains('leaving'));
+  assert.equal($('win-card').hidden,true,'penultimate callback must not reveal the result early');
+  advance(149);assert.equal($('win-card').hidden,true);
+  advance(1);
+  assert.equal(car(9),null);
+  assert.equal($('win-card').hidden,false);
+  assert.notEqual(d.activeElement.id,'next-level','final pointer action does not force result focus');
+ }finally{await w.happyDOM.abort();}
+}
+for(const reduced of [false,true]){
+ const {w,d,$,car,depart,advance}=finishing(1,reduced);
+ try{
+  depart(9);
+  assert.equal($('win-card').hidden,true);
+  advance(reduced?0:270);
+  assert.equal(car(9),null);
+  assert.equal($('win-card').hidden,false);
+  assert.equal(d.activeElement.id,'next-level','final keyboard action focuses next level when not interrupted');
+ }finally{await w.happyDOM.abort();}
+}
+{
+ const {w,d,$,depart,advance}=finishing(1);
+ try{
+  depart(9);advance(100);$('zoom-in').focus();advance(170);
+  assert.equal($('win-card').hidden,false);
+  assert.equal(d.activeElement.id,'zoom-in','win does not steal focus from a deliberately selected control');
+ }finally{await w.happyDOM.abort();}
+}
+{
+ const {w,d,$,depart,advance}=finishing(1);
+ try{
+  depart(9);advance(100);$('restart').click();$('zoom-in').focus();advance(170);
+  assert.equal(d.querySelectorAll('.car').length,12);
+  assert.equal($('win-card').hidden,true,'restart invalidates the pending winning animation');
+  assert.equal(d.activeElement.id,'zoom-in');
+ }finally{await w.happyDOM.abort();}
+}
 const tick=()=>new Promise(r=>setTimeout(r,5));const w=setup();const $=id=>w.document.getElementById(id);
 try{assert.equal(w.document.querySelectorAll('.car').length,12);assert.equal($('level-select').options.length,16);for(const dir of ['右下','左下','左上','右上'])assert([...w.document.querySelectorAll('.car')].some(c=>c.getAttribute('aria-label').includes('朝'+dir)), 'diagonal direction is announced');for(let i=0;i<16;i++){$('level-select').value=String(i);$('level-select').dispatchEvent(new w.Event('change'));const level=E.LEVELS[i];for(const car of level.cars){const button=w.document.querySelector(`[data-car="${car.id}"]`);assert(button.style.width.includes(String(E.LENGTH)));assert(button.style.height.includes(String(E.WIDTH)));const travel=name=>Number(button.style.getPropertyValue(name).match(/\*([-\d.]+)\)/)[1]);const moved={...car,x:car.x+travel('--exit-x'),y:car.y+travel('--exit-y')},corners=E.corners(moved);assert([0,1].some(axis=>corners.every(p=>p[axis]<0)||corners.every(p=>p[axis]>level.size)),'animation carries every cardinal and diagonal body fully beyond one lot edge');}}$('level-select').value='0';$('level-select').dispatchEvent(new w.Event('change'));
 // Exercise the real layout/input handlers with deterministic container sizes.
@@ -67,7 +145,7 @@ const viewport=$('board-viewport'),board=$('parking-board');let vw=366,vh=414;
 Object.defineProperty(viewport,'clientWidth',{get:()=>vw});Object.defineProperty(viewport,'clientHeight',{get:()=>vh});Object.defineProperty(board,'offsetWidth',{get:()=>parseFloat(board.style.getPropertyValue('--cell'))*parseFloat(board.style.getPropertyValue('--grid-size'))});
 for(const dims of [[760,540],[760,391],[760,260],[366,414],[820,253]]){[vw,vh]=dims;$('zoom-reset').click();const cell=parseFloat(board.style.getPropertyValue('--cell'));assert(cell*E.LEVELS[0].size<=Math.min(vw,vh)-28+.001,'overview formula fits desktop, portrait and landscape containers');for(let j=0;j<12;j++)$('zoom-in').click();assert($('zoom-in').disabled);assert(parseFloat(board.style.getPropertyValue('--cell'))*E.WIDTH>=44,'max zoom restores a minimum 44px car-body hit target');$('zoom-reset').click();assert($('zoom-out').disabled);}
 const blocked=E.LEVELS[0].cars.find(c=>E.blockers(E.LEVELS[0],E.LEVELS[0].cars.map(c=>c.id),c.id).length);w.document.querySelector(`[data-car="${blocked.id}"]`).click();assert($('feedback').classList.contains('error'));assert(w.document.querySelector('.obstacle'));assert.equal(w.document.querySelectorAll('.car').length,12);
-for(const id of E.solve(E.LEVELS[0])){w.document.querySelector(`[data-car="${id}"]`).click();await tick();}assert.equal($('win-card').hidden,false);assert.equal($('remaining').textContent,'0');assert.equal(w.document.activeElement.id,'next-level');const won=w.localStorage.getItem('cozy-parking-v5');const resume=setup(won);assert.equal(resume.document.getElementById('win-card').hidden,false);await resume.happyDOM.abort();$('next-level').click();assert.equal($('level-number').textContent,'02');assert.equal($('win-card').hidden,true);
+for(const id of E.solve(E.LEVELS[0])){const car=w.document.querySelector(`[data-car="${id}"]`);car.focus();car.click();await tick();}assert.equal($('win-card').hidden,false);assert.equal($('remaining').textContent,'0');assert.equal(w.document.activeElement.id,'next-level');const won=w.localStorage.getItem('cozy-parking-v5');const resume=setup(won);assert.equal(resume.document.getElementById('win-card').hidden,false);await resume.happyDOM.abort();$('next-level').click();assert.equal($('level-number').textContent,'02');assert.equal($('win-card').hidden,true);
 $('level-select').value='15';$('level-select').dispatchEvent(new w.Event('change'));assert.equal($('level-number').textContent,'16');assert.equal(w.document.querySelectorAll('.car').length,48);for(const id of E.solve(E.LEVELS[15])){w.document.querySelector(`[data-car="${id}"]`).click();await tick();}assert.equal($('win-card').hidden,false);assert.match($('win-title').textContent,/最后一站/);assert.doesNotMatch($('win-title').textContent,/全部走过/,'direct-selecting level 16 must not claim all levels completed');$('next-level').click();assert.equal($('level-number').textContent,'01');
 const rapid=setup(undefined,false);for(const id of E.solve(E.LEVELS[0])){rapid.document.querySelector(`[data-car="${id}"]`).dispatchEvent(new rapid.MouseEvent('click',{bubbles:true,detail:1}));}assert.equal(rapid.document.getElementById('remaining').textContent,'0','rapid pointer clicks accept the whole valid sequence while departures animate');assert.equal(rapid.document.querySelectorAll('.leaving').length,12);await new Promise(r=>setTimeout(r,300));assert.equal(rapid.document.getElementById('win-card').hidden,false);await rapid.happyDOM.abort();
 const first=E.solve(E.LEVELS[0])[0];w.document.querySelector(`[data-car="${first}"]`).click();$('restart').click();await tick();assert.equal(w.document.querySelectorAll('.car').length,12,'restart cancels stale removal callback');

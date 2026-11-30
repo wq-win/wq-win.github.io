@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import { Window } from 'happy-dom';
 const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const index = JSON.parse(read('data/search-index.json'));
-for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', '../'], ['/game/index.html', '../']]) {
+for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', '../'], ['/game/index.html', '../'], ['/game/?mode=test', '../'], ['/game/index.html?mode=test', '../']]) {
   const w = new Window({url: 'https://mylog.test' + path});
   const d = w.document;
-  d.write('<script src="/js/search.js"></script><button id="site-search-button">Search</button><div id="site-search-modal" class="hidden"><input id="site-search-input"><div id="site-search-results"></div></div><h3 id="friend-rooms-title">好友开房</h3>');
-  w.fetch = async () => ({json: async () => index});
+  d.write('<script src="/js/search.js"></script><button id="site-search-button">Search</button><a id="before-search" href="/about">Previous</a><div id="site-search-modal" class="hidden"><input id="site-search-input"><button id="site-search-close" type="button" hidden>Close</button><div id="site-search-results"></div></div><h3 id="friend-rooms-title">好友开房</h3>');
+  w.fetch = async () => ({ok: true, json: async () => index});
   w.eval(read('js/search.js'));
   await w.SiteSearch.init(root);
   w.SiteSearch.bind();
@@ -50,16 +50,51 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
       assert.ok(hits.filter(a=>new URL(a.href).pathname.startsWith('/english/')).every(a=>a.textContent.includes(term)), query);
     }
   }
+  const lessonPaths = new Set(index.filter(item => item.kind === 'lesson').map(item => '/' + item.url));
+  const lessonHits = hits => hits.filter(a => lessonPaths.has(new URL(a.href).pathname));
+  for (const query of ['７年级 名词', '7年级名词', '七年级名词']) {
+    const hits = results(query);
+    assert.equal(hits[0] && new URL(hits[0].href).pathname, '/english/junior-g7a-02.html', query);
+    assert.ok(lessonHits(hits).every(a => a.textContent.includes('七年级 ·')), query);
+  }
+  const gradeOnly = index.filter(item => item.kind === 'lesson' && item.era === '七年级');
+  assert.equal(gradeOnly.length, 18);
+  for (const query of ['７年级', '7年级', '七年级']) {
+    assert.deepEqual(lessonHits(results(query)).map(a => new URL(a.href).pathname), gradeOnly.map(item => '/' + item.url), query);
+  }
+  const high = lessonHits(results('高一 定语从句'));
+  assert.ok(high.length >= 2 && high.every(a => a.textContent.includes('高一 ·')), 'High school grade filters lessons without a term');
+  assert.equal(lessonHits(results('七年级尿苷衍生物')).length, 0);
   assert.equal(results('七年级上册尿苷衍生物').filter(a=>new URL(a.href).pathname.startsWith('/english/')).length, 0);
   const roomQueries = ['南昌麻将', '好友开房', '好友联机', '开房间', '房间号', '跑得快联机', '在线跑得快', '跑得快房间', '南昌麻将联机',
     '房间码', '六位房间码', '六位房间号', '6位房间号', '６位 房间号', '好友牌桌', '加入房间', '跑得快 联机', '跑得快 开房', '南昌麻将 开房',
     '6位房间码', '６位 房间码', '输入房间码', '跑得快好友开房', '跑得快房间码', '南昌麻将房间码？',
     '开房间的模式', '手机开房', '怎么加入房间？', '如何开房间', '跑得快怎么开房', '南昌麻将如何开房?'];
-  const roomPath = path.startsWith('/game/') ? path : '/game/index.html';
+  const modal = d.getElementById('site-search-modal');
+  const trigger = d.getElementById('site-search-button');
+  const previous = d.getElementById('before-search');
+  const key = (key, mods = {}) => d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true, ...mods}));
+  assert.ok(d.activeElement === input, 'Opening focuses search input');
+  key('Escape');
+  assert.ok(modal.classList.contains('hidden'));
+  assert.ok(d.activeElement === trigger, 'Escape restores trigger focus');
+  trigger.click();
+  assert.ok(!d.getElementById('site-search-close').hidden, 'Search reveals a wired close button');
+  d.getElementById('site-search-close').click();
+  assert.ok(modal.classList.contains('hidden'));
+  assert.ok(d.activeElement === trigger, 'Close restores trigger focus');
+  trigger.click(); modal.click();
+  assert.ok(modal.classList.contains('hidden'));
+  assert.ok(d.activeElement === trigger, 'Backdrop restores trigger focus');
+  previous.focus(); key('k', {ctrlKey:true}); key('k', {metaKey:true}); key('Escape');
+  assert.ok(d.activeElement === previous, 'Repeated shortcuts retain the first invoker');
+  trigger.click();
+  const roomPath = path.startsWith('/game/') ? w.location.pathname : '/game/index.html';
   for (const query of roomQueries) {
     const hits = results(query);
     assert.equal(new URL(hits[0].href).pathname, roomPath, query + ' first result from ' + path);
     assert.equal(hits[0].hash, '#friend-rooms-title', query);
+    assert.equal(hits[0].search, path.startsWith('/game/') ? w.location.search : '', query);
     assert.equal(hits.filter(a => ['/game/index.html', '/game/'].includes(new URL(a.href).pathname)).length, 1, query);
   }
   for (const query of ['跑得快','跑得快单机','跑得快 单机']) {
@@ -92,7 +127,11 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
     }
     dispatch({}, true);
     assert.ok(!modal.classList.contains('hidden'));
+    let openerFocus = 0;
+    const originalFocus = trigger.focus.bind(trigger);
+    trigger.focus = (...args) => { openerFocus++; originalFocus(...args); };
     dispatch({});
+    assert.equal(openerFocus, 0, 'Room activation does not focus the search opener first');
     assert.ok(modal.classList.contains('hidden'));
     assert.equal(d.activeElement,heading);
     assert.equal(heading.getAttribute('tabindex'),'-1');
@@ -104,5 +143,57 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
   d.dispatchEvent(new w.KeyboardEvent('keydown', {key:'Escape'}));
   assert.ok(d.getElementById('site-search-modal').classList.contains('hidden'));
   await w.happyDOM.close();
+}
+// The same search surface distinguishes an unavailable index from genuine no matches.
+for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/?ref=search', '../'], ['/game/index.html?ref=search', '../']]) {
+ for (const firstResponse of [
+  async () => { throw new Error('offline'); },
+  async () => ({ok: false}),
+  async () => ({ok: true, json: async () => { throw new SyntaxError('malformed index'); }}),
+  async () => ({ok: true, json: async () => ({items: index})}),
+ ]) {
+  const w = new Window({url: 'https://mylog.test' + path, settings: {disableJavaScriptFileLoading:true}});
+  try {
+   const d = w.document;
+   d.write('<script src="/js/search.js"></script><button id="site-search-button">Search</button><div id="site-search-modal" class="hidden"><input id="site-search-input"><div id="site-search-results"></div></div>');
+   const input = d.getElementById('site-search-input');
+   const results = d.getElementById('site-search-results');
+   let requests = 0, resolveRetry;
+   w.fetch = () => ++requests === 1 ? firstResponse() : new Promise(resolve => { resolveRetry = resolve; });
+   w.eval(read('js/search.js'));
+   const initial = w.SiteSearch.init(root);
+   assert.equal(w.SiteSearch.init(root), initial, 'parallel initializers share the same request');
+   w.SiteSearch.bind();
+   d.getElementById('site-search-button').click();
+   const loading = results.firstElementChild;
+   input.value = '南昌麻将房间码';
+   input.dispatchEvent(new w.Event('input'));
+   assert.match(results.textContent, /正在加载搜索索引/);
+   assert.ok(results.firstElementChild === loading, 'typing while pending does not replace the live message');
+   await initial;
+   assert.match(results.textContent, /搜索索引加载失败/);
+   assert.doesNotMatch(results.textContent, /没有匹配/);
+   const retry = d.getElementById('site-search-retry');
+   retry.focus();
+   retry.click();
+   const retried = w.SiteSearch.init(root);
+   assert.equal(requests, 2);
+   assert.ok(d.activeElement === input, 'retry returns focus to the query');
+   assert.equal(input.value, '南昌麻将房间码', 'retry does not clear the query');
+   assert.match(results.textContent, /正在加载搜索索引/);
+   resolveRetry({ok: true, json: async () => index});
+   await retried;
+   const hit = results.querySelector('a.site-search-hit');
+   const want = path.startsWith('/game/') ? path : '/game/index.html';
+   assert.equal(new URL(hit.href).pathname + hit.search + hit.hash, want + '#friend-rooms-title');
+   input.value = 'qqxxvvjj';
+   input.dispatchEvent(new w.Event('input'));
+   assert.match(results.textContent, /没有匹配/);
+   await w.SiteSearch.init(root);
+   assert.equal(requests, 2);
+  } finally {
+   await w.happyDOM.close();
+  }
+ }
 }
 console.log('Series hub search: four top results, root/nested links, repeated queries, article and lobby search, and dismissal passed.');
