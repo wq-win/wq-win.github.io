@@ -1,8 +1,10 @@
 (function (global) {
-    let index = [];
+    let index = null;
     let root = '../';
-    let loaded = false;
+    let indexRequest = null;
+    let indexFailed = false;
     let bound = false;
+    let searchInvoker = null;
 
     const lobby = 'game/index.html';
     const solo = 'game/paodekuai.html';
@@ -44,7 +46,7 @@
     }
 
     function schoolQuery(query) {
-        const match = /^(?:([3-9三四五六七八九])年级|(高[一二三]))\s*([上下])(?:学期|册|(?=\s|$))\s*(.*)$/.exec(query);
+        const match = /^(?:([3-9三四五六七八九])年级|(高[一二三]))\s*(?:([上下])(?:学期|册|(?=\s|$))\s*)?(.*)$/.exec(query);
         if (!match) return null;
         const [, level, high, semester, topic] = match;
         const grade = high || (/^[3-9]$/.test(level) ? '三四五六七八九'[Number(level) - 3] : level) + '年级';
@@ -127,7 +129,8 @@
     function scoreForQuery(item, query, school) {
         if (!school || item.series !== 'english' || item.kind !== 'lesson') return scoreItem(item, query);
         // The index publishes the grade in era and the term as the second label in question.
-        if (item.era !== school.grade || item.question.split(' · ', 2)[1] !== school.semester) return 0;
+        if (item.era !== school.grade) return 0;
+        if (school.semester && item.question.split(' · ', 2)[1] !== school.semester) return 0;
         const score = school.topic ? scoreItem(item, school.topic) : 24;
         return score >= 18 ? score + 120 : 0;
     }
@@ -150,6 +153,15 @@
     function renderResults(rawQuery) {
         const box = document.getElementById('site-search-results');
         if (!box) return;
+        if (!index) {
+            const state = indexFailed ? 'failed' : 'loading';
+            if (box.firstElementChild?.dataset.searchIndexState === state) return;
+            box.innerHTML = indexFailed
+                ? '<p data-search-index-state="failed" class="text-gray-500 py-4 text-center" role="status">搜索索引加载失败。</p>' +
+                    '<button type="button" id="site-search-retry" class="mx-auto block min-h-[44px] rounded-lg border border-gray-300 px-4 py-2 text-primary">重试搜索</button>'
+                : '<p data-search-index-state="loading" class="text-gray-500 py-6 text-center" role="status">正在加载搜索索引…</p>';
+            return;
+        }
         const query = foldWidth(rawQuery);
         if (!query.trim()) {
             box.innerHTML = '<p class="text-gray-500 py-6 text-center">输入标题、方法名、年份或中文关键词。拼写差一点也可以。</p>';
@@ -178,20 +190,26 @@
         `).join('');
     }
 
-    function openModal() {
+    function openModal(event) {
         const modal = document.getElementById('site-search-modal');
         const input = document.getElementById('site-search-input');
         if (!modal) return;
-        modal.classList.remove('hidden');
+        if (modal.classList.contains('hidden')) {
+            searchInvoker = event?.currentTarget || document.activeElement;
+            modal.classList.remove('hidden');
+        }
         if (input) {
             input.focus();
             renderResults(input.value);
         }
     }
 
-    function closeModal() {
+    function closeModal(target = searchInvoker) {
         const modal = document.getElementById('site-search-modal');
-        if (modal) modal.classList.add('hidden');
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        searchInvoker = null;
+        if (target?.isConnected) target.focus({ preventScroll: true });
     }
 
     function bind() {
@@ -201,6 +219,11 @@
         const modal = document.getElementById('site-search-modal');
         const input = document.getElementById('site-search-input');
         if (button) button.addEventListener('click', openModal);
+        const close = document.getElementById('site-search-close');
+        if (close) {
+            close.addEventListener('click', () => closeModal());
+            close.hidden = false;
+        }
         if (modal) {
             modal.addEventListener('click', (event) => {
                 if (event.target === modal) closeModal();
@@ -212,17 +235,27 @@
                 const here = global.location;
                 if (target.origin !== here.origin || target.pathname !== here.pathname || target.search !== here.search) return;
                 const heading = document.getElementById(roomFragment.slice(1));
-                closeModal();
-                if (!heading) return;
+                if (!heading) {
+                    closeModal();
+                    return;
+                }
                 if (!heading.hasAttribute('tabindex')) {
                     heading.setAttribute('tabindex', '-1');
                     heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true });
                 }
-                heading.focus({ preventScroll: true });
+                closeModal(heading);
             });
         }
         if (input) {
             input.addEventListener('input', () => renderResults(input.value));
+        }
+        const results = document.getElementById('site-search-results');
+        if (results) {
+            results.addEventListener('click', (event) => {
+                if (!event.target.closest('#site-search-retry')) return;
+                if (input) input.focus();
+                init(root);
+            });
         }
         document.addEventListener('keydown', (event) => {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -235,19 +268,31 @@
 
     function init(pathRoot) {
         root = pathRoot || '../';
-        if (loaded) return Promise.resolve();
-        loaded = true;
-        const url = new URL('../data/search-index.json', document.querySelector('script[src*="search.js"], script[src*="site-chrome.js"]').src);
-        return fetch(url.toString())
-            .then((res) => res.json())
+        if (index) return Promise.resolve();
+        if (indexRequest) return indexRequest;
+
+        const script = document.querySelector('script[src*="search.js"], script[src*="site-chrome.js"]');
+        const input = document.getElementById('site-search-input');
+        indexFailed = false;
+        if (input) renderResults(input.value);
+
+        indexRequest = fetch(new URL('../data/search-index.json', script.src).href)
+            .then((response) => {
+                if (!response.ok) throw new Error('Search index request failed');
+                return response.json();
+            })
             .then((data) => {
+                if (!Array.isArray(data)) throw new Error('Invalid search index');
                 index = data;
-                const input = document.getElementById('site-search-input');
-                if (input && input.value) renderResults(input.value);
             })
             .catch(() => {
-                index = [];
+                indexFailed = true;
+            })
+            .finally(() => {
+                indexRequest = null;
+                if (input) renderResults(input.value);
             });
+        return indexRequest;
     }
 
     global.SiteSearch = { init, bind, open: openModal };

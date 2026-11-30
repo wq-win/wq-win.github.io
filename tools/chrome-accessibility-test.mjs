@@ -22,6 +22,14 @@ for (const initial of ['light', 'dark']) {
     w.SeriesChrome.mount({root: ''});
     const doc = w.document;
     const toggle = doc.getElementById('theme-toggle');
+    const searchInput = doc.getElementById('site-search-input');
+    const searchClose = doc.getElementById('site-search-close');
+    equal(searchInput.getAttribute('aria-label'), '搜索全站', 'search input named independently of the placeholder');
+    equal(searchClose.getAttribute('aria-label'), '关闭搜索', 'search close button named');
+    equal(searchClose.type, 'button', 'search closer is not a submit button');
+    equal(searchClose.hidden, true, 'search closer is hidden until its handler is bound');
+    equal(searchClose.textContent.trim(), '关闭', 'search closer is visible text');
+    equal(w.getComputedStyle(searchClose).minHeight, '44px', 'search closer has a touch-sized height');
     const assertTheme = (dark) => {
         const label = dark ? '切换浅色模式' : '切换深色模式';
         equal(doc.documentElement.classList.contains('dark'), dark, 'theme applied');
