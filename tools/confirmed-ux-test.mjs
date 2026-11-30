@@ -35,7 +35,8 @@ const scripts = html => [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/scri
   d.write('<div id="site-header"></div><div id="site-footer"></div>');
   // Follow the page's real config/chrome loading order rather than inject a config.
   for(const [,src] of html.matchAll(/<script\s+src="([^"]+)"[^>]*><\/script>/g)) {
-   if(/(?:site-config|site-chrome)\.js$/.test(src)) w.eval(read(src.replace(/^\.\.\//,'')));
+   const path = new URL(src, 'https://mylog.test/'+file).pathname.slice(1);
+   if(/^js\/(?:site-config|site-chrome)\.js$/.test(path)) w.eval(read(path));
   }
   w.SeriesChrome.mount({root:file.startsWith('rl/')?'../':'/'});
   const menu=[...d.querySelectorAll('header button')].find(b=>b.textContent.trim()==='演示').parentElement;
