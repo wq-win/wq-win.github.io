@@ -490,7 +490,7 @@
                 <span class="mr-2"><i class="fa fa-code"></i></span>
                 <span>MyLog</span>
             </a>
-            <div class="hidden md:flex items-center space-x-6">
+            <div class="hidden md:flex items-center space-x-3 lg:space-x-6">
                 ${navLink(root + 'index.html', 'Home')}
                 ${dropdown('desktop-series-links', '系列', seriesItems, active)}
                 ${groupedDropdown('desktop-demo-links', '演示', groups.map((group) => ({
@@ -499,6 +499,7 @@
                 })), 'w-72')}
                 ${navLink(root + 'glossary.html', '名词表')}
                 ${navLink(root + 'map.html', '概念图')}
+                ${navLink(root + 'life/', '生活动态', active === 'life' ? 'text-primary font-medium' : '')}
                 ${navLink(root + 'index.html#contact', '联系')}
             </div>
             <div class="flex items-center gap-2">
@@ -566,6 +567,7 @@
                 ${groups.map((group) => `<div class="pt-2 pb-1 text-xs text-gray-400">${group.heading}</div>` + group.items.map((item) => `<a href="${root}${item.href}" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">${item.label}</a>`).join('')).join('')}
                 <a href="${root}glossary.html" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">名词表</a>
                 <a href="${root}map.html" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">概念图</a>
+                <a href="${root}life/" class="${active === 'life' ? 'text-primary' : 'text-gray-700 hover:text-primary'} font-medium py-2 border-b border-gray-100">生活动态</a>
                 <a href="${root}index.html#contact" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">联系</a>
             </div>
         </div>
