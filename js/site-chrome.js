@@ -563,11 +563,11 @@
             </div>
             <div class="flex flex-col space-y-3">
                 <a href="${root}index.html" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">Home</a>
+                <a href="${root}life/" class="${active === 'life' ? 'text-primary' : 'text-gray-700 hover:text-primary'} font-medium py-2 border-b border-gray-100">生活动态</a>
                 ${SERIES.map((item) => `<a href="${root}${item.href}" class="${item.id === active ? 'text-primary' : 'text-gray-700 hover:text-primary'} font-medium py-2 border-b border-gray-100">${item.label}</a>`).join('')}
                 ${groups.map((group) => `<div class="pt-2 pb-1 text-xs text-gray-400">${group.heading}</div>` + group.items.map((item) => `<a href="${root}${item.href}" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">${item.label}</a>`).join('')).join('')}
                 <a href="${root}glossary.html" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">名词表</a>
                 <a href="${root}map.html" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">概念图</a>
-                <a href="${root}life/" class="${active === 'life' ? 'text-primary' : 'text-gray-700 hover:text-primary'} font-medium py-2 border-b border-gray-100">生活动态</a>
                 <a href="${root}index.html#contact" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">联系</a>
             </div>
         </div>

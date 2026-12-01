@@ -101,6 +101,9 @@ const { ROOT, COURSE, loadLessons } = require('./build-english.cjs');
       ['七年级上册名词','七年级上册 名词',['junior-g7a-02.html','junior-g7a-03.html']],
       ['７年级上学期名词','7年级上学期 名词',['junior-g7a-02.html','junior-g7a-03.html']],
       ['高一上册时态','高一上册 时态',['senior-tense-foundations.html','senior-term-10a.html']],
+      ['7年级名词','7年级 名词',['junior-g7a-02.html','junior-g7a-03.html']],
+      ['７年级名词','７年级 名词',['junior-g7a-02.html','junior-g7a-03.html']],
+      ['七年级名词','七年级 名词',['junior-g7a-02.html','junior-g7a-03.html']],
     ]) {
       restore('', '', spaced);
       assert.deepEqual(resultLinks(), expected.slice().sort(), spaced);
@@ -115,6 +118,22 @@ const { ROOT, COURSE, loadLessons } = require('./build-english.cjs');
       assert.equal(reloaded.document.getElementById('course-query').value,joined);
       assert.equal(reloaded.document.querySelectorAll('[data-course-lesson]:not([hidden])').length,expected.length);
     }
+    for (const [joined, spaced] of [
+      ['7年级be动词','7年级 be动词'],
+      ['高一语篇','高一 语篇'],
+      ['7年级时态','7年级 时态'],
+    ]) {
+      restore('', '', spaced);
+      const expected = resultLinks();
+      assert(expected.length > 0, spaced);
+      restore('', '', joined);
+      assert.deepEqual(resultLinks(), expected, joined);
+    }
+    restore('junior', '七年级', '７年级名词'); assert.equal(resultCount(), 2);
+    restore('senior', '', '7年级名词'); assert.equal(resultCount(), 0);
+    restore('junior', '八年级', '7年级名词'); assert.equal(resultCount(), 0);
+    restore('', '', '7年级尿苷衍生物'); assert.equal(resultCount(), 0);
+    restore('', '', '17年级名词'); assert.equal(resultCount(), 0);
     restore('senior', '', '七年级上册名词'); assert.equal(resultCount(), 0);
     restore('senior', '', '7年级上册'); assert.equal(resultCount(), 0);
     restore('junior', '八年级', '7年级上册'); assert.equal(resultCount(), 0);

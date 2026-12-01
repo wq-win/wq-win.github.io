@@ -119,13 +119,54 @@ test('Click rotates once, retains cell identity and focus, and native Enter does
     keyCell(0, 'Enter'); assert.equal(ui.getBoard().moves, 1); clickCell(0); assert.equal(ui.getBoard().moves, 2);
     const current = ui.getBoard().masks[0]; keyCell(0, 'r'); assert.equal(ui.getBoard().masks[0], E.rotate(current, -1));
 });
+test('Rotation help matches simulated native activation, the direction toggle, and fixed R', () => {
+    const dir = els['turn-direction'];
+    els['reset-board'].dispatch('click');
+    assert.equal(ui.getBoard().masks[0], 1, 'level 1 seed 20 starting mask');
+    dir.dispatch('click');
+    assert.equal(dir.attributes['aria-pressed'], 'true');
+    for (const key of ['Enter', ' ']) {
+        const b = ui.getBoard(), before = b.masks[0], moves = b.moves;
+        keyCell(0, key);
+        assert.equal(b.masks[0], before, 'the controller leaves native button activation to the browser');
+        clickCell(0);
+        assert.equal(b.masks[0], E.rotate(before, -1), 'modeled native click follows the selected direction');
+        assert.equal(b.moves, moves + 1);
+    }
+    dir.dispatch('click');
+    assert.equal(dir.attributes['aria-pressed'], 'false');
+    const beforeR = ui.getBoard().masks[0];
+    keyCell(0, 'R');
+    assert.equal(ui.getBoard().masks[0], E.rotate(beforeR, -1), 'R stays counterclockwise with clockwise selected');
+    const beforeSpace = ui.getBoard().masks[0];
+    keyCell(0, ' ');
+    clickCell(0);
+    assert.equal(ui.getBoard().masks[0], E.rotate(beforeSpace, 1));
+    assert.match(html, /按当前方向旋转，R 固定逆时针旋转/);
+    assert.match(html, /默认顺时针，可用方向按钮切换/);
+    els['reset-board'].dispatch('click');
+});
 test('Arrow navigation respects board boundaries and maintains a single tab stop', () => {
     grid.children[0].focus(); keyCell(0, 'ArrowLeft'); assert.equal(document.activeElement, grid.children[0]);
     keyCell(0, 'ArrowRight'); assert.equal(document.activeElement, grid.children[1]); keyCell(1, 'ArrowDown'); assert.equal(document.activeElement, grid.children[6]);
     assert.equal(grid.children.filter(el => el.tabIndex === 0).length, 1);
 });
 test('UI hint focuses highlighted tile; reset restores exact starting masks without restoring hint budget', () => {
+    clickCell(0); clickCell(1);
+    assert.equal(els['undo-board'].disabled, false);
     els['hint-board'].dispatch('click'); assert.equal(ui.getBoard().hintsLeft, 2); assert.match(document.activeElement.className, /hinted/);
+    assert.equal(els['undo-board'].disabled, true, 'hint clears earlier Undo history');
+    const afterHint = ui.getBoard().masks.slice(), afterHintMoves = ui.getBoard().moves;
+    els['undo-board'].dispatch('click'); same(ui.getBoard().masks, afterHint);
+    clickCell(2);
+    assert.equal(els['undo-board'].disabled, false, 'new rotation can be undone');
+    els['undo-board'].dispatch('click');
+    same(ui.getBoard().masks, afterHint);
+    assert.equal(ui.getBoard().moves, afterHintMoves);
+    assert.equal(ui.getBoard().hintsLeft, 2);
+    assert.equal(els['undo-board'].disabled, true);
+    assert.match(html, /使用提示后，只能撤回此后的旋转/);
+    assert.match(html, /id="hint-board"[^>]*aria-describedby="hint-help"/);
     els['reset-board'].dispatch('click'); same(ui.getBoard().masks, ui.getBoard().initial); assert.equal(ui.getBoard().hintsLeft, 2); assert.equal(ui.getBoard().moves, 0);
 });
 test('Repeated completion, replay, and difficulty change have no stale victory or focus state', () => {
