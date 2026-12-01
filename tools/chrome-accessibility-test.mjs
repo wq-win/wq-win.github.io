@@ -113,6 +113,38 @@ for (const initial of ['light', 'dark']) {
     equal(doc.activeElement, toggle, 'Escape on a closed menu does not steal focus');
     await w.happyDOM.close();
 }
+const config = fs.readFileSync(path.join(root, 'js/site-config.js'), 'utf8');
+for (const [pathname, pageRoot, active, configured] of [
+    ['/index.html', '', '', true],
+    ['/life/', '../', 'life', true],
+    ['/english/junior-g7a-02.html', '../', 'english', true],
+    ['/game/net.html', '../', '', false],
+]) {
+    const browser = new Window({url: 'https://example.test' + pathname, width: 390, height: 600,
+        settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true }});
+    const doc = browser.document;
+    doc.write('<div id="site-header"></div><div id="site-footer"></div>');
+    if (configured) browser.eval(config);
+    browser.eval(script);
+    browser.SeriesChrome.mount({root: pageRoot, active});
+    const drawer = doc.getElementById('mobile-menu');
+    const links = [...drawer.querySelectorAll('a')];
+    const lifeLinks = links.filter(link => link.href === 'https://example.test/life/');
+    equal(lifeLinks.length, 1, 'Life has exactly one correctly resolved mobile link');
+    const life = lifeLinks[0];
+    equal(links[0].href, 'https://example.test/index.html', 'Home retains first position');
+    equal(links.indexOf(life), 1, 'Life immediately follows Home in the mobile drawer');
+    equal(life.classList.contains('text-primary'), active === 'life', 'Life active styling retained');
+    const open = doc.getElementById('mobile-menu-button');
+    open.click();
+    equal(doc.activeElement, doc.getElementById('close-menu-button'), 'drawer still opens at top');
+    life.addEventListener('click', event => event.preventDefault());
+    life.focus();
+    life.click();
+    equal(open.getAttribute('aria-expanded'), 'false', 'Life activation closes drawer');
+    equal(doc.activeElement, open, 'closing does not strand focus inside drawer');
+    await browser.happyDOM.close();
+}
 const w = new Window({settings: {disableJavaScriptFileLoading: true, disableCSSFileLoading: true, disableJavaScriptEvaluation: true}});
 w.document.write(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
 equal(w.document.querySelector('#about a[href="https://github.com/wq-win"]').getAttribute('aria-label'), 'GitHub 主页', 'About GitHub named');
