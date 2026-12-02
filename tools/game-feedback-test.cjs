@@ -2,13 +2,13 @@
 (async()=>{
 const assert=require('node:assert/strict'),fs=require('node:fs'),{Window}=await import('happy-dom');
 const code=fs.readFileSync('game/js/game-feedback.js','utf8');
-function setup({support=true,storageFail=false,reduce=false,rejectVibration=false,shared}={}){
- const w=new Window({url:'https://example.test/game/net.html'});w.document.write('<main><button id="tile">tile</button></main>');
+function setup({support=true,storageFail=false,reduce=false,rejectVibration=false,shared,net=false}={}){
+ const w=new Window({url:'https://example.test/game/net.html'});w.document.write(net?fs.readFileSync('game/net.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''):'<main><button id="tile">tile</button></main>');
  let tones=0,stops=[],vibes=[];w.matchMedia=()=>({matches:reduce});
  if(support){Object.defineProperty(w.navigator,'vibrate',{value:n=>{vibes.push(Array.isArray(n)?Array.from(n):n);if(rejectVibration==='throw')throw Error('refused');return !rejectVibration;}});w.AudioContext=class{constructor(){this.state='running';this.currentTime=0;this.destination={};}createOscillator(){return {frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},start(){tones++},stop(at){stops.push(at)},disconnect(){}}}createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}close(){return Promise.resolve();}};}
  if(shared)Object.defineProperty(w,'localStorage',{value:shared});
  if(storageFail){Object.defineProperty(w,'localStorage',{value:{getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}}});}
- w.eval(code);const f=w.GameFeedback.create({host:w.document.querySelector('main')}),buttons=f.controls.querySelectorAll('button');
+ w.eval(code);const f=net?null:w.GameFeedback.create({host:w.document.querySelector('main')}),buttons=f?.controls.querySelectorAll('button');
  return {w,f,buttons,tile:w.document.getElementById('tile'),tones:()=>tones,stops,vibes,allowVibration:()=>rejectVibration=false};
 }
 let q=setup();q.f.play('win',q.tile);assert.equal(q.tones(),0);assert.equal(q.vibes.length,0);assert(q.tile.classList.contains('game-fx-win'));q.buttons[0].click();assert.equal(q.tones(),1);q.buttons[1].click();assert.deepEqual(q.vibes,[8]);assert.equal(q.buttons[0].getAttribute('aria-pressed'),'true');const prefs=q.w.localStorage.getItem('mylog-game-feedback-v1');assert.deepEqual(JSON.parse(prefs),{sound:true,vibration:true});q.f.destroy();assert(!q.tile.classList.contains('game-fx-win'));const n=q.tones();q.f.play('tap',q.tile);assert.equal(q.tones(),n);await q.w.happyDOM.close();
@@ -70,6 +70,42 @@ for(const refusal of [true,'throw']){
  q=setup({rejectVibration:refusal});q.buttons[1].click();q.buttons[1].click();assert(!q.buttons[1].disabled&&!pressed(q,1));
  assert.deepEqual(q.vibes,[8,0]);assert.equal(JSON.parse(q.w.localStorage.getItem(KEY)).vibration,false);
  q.f.destroy();await q.w.happyDOM.close();
+}
+// The shared throttle suppresses incidental repeats, not the first win after them.
+{
+ const store=backend(), a=setup({shared:store.area}); let now=1000; a.w.Date.now=()=>now;
+ const play=(kind,elapsed)=>{now+=elapsed;a.f.play(kind,a.tile);};
+ play('success',0);play('tap',18);play('win',22);
+ assert.equal(a.tones(),2);assert.deepEqual(a.vibes,[12,[12,65,18]]);
+ play('win',10);play('tap',20);play('win',29);
+ assert.equal(a.tones(),2);assert.deepEqual(a.vibes,[12,[12,65,18]]);
+ play('tap',1);assert.equal(a.tones(),3);assert.deepEqual(a.vibes,[12,[12,65,18],8]);
+ assert.equal(store.writes,0);a.f.destroy();await a.w.happyDOM.close();
+}
+// Same end-to-end fixture through the real controller, session and feedback helper.
+for(const [reduce,prefs,tones,haptics] of [
+ [false,{sound:true,vibration:true},2,[8,[12,65,18]]],
+ [true,{sound:true,vibration:true},2,[]],
+ [false,{sound:false,vibration:true},0,[8,[12,65,18]]],
+ [false,{sound:true,vibration:false},2,[]],
+ [false,{sound:false,vibration:false},0,[]],
+]){
+ const a=setup({reduce,net:true});let now=1000;a.w.Date.now=()=>now;
+ const saveKey='mylog-net-run-v1',d=a.w.document;
+ a.w.localStorage.setItem(KEY,JSON.stringify(prefs));
+ a.w.localStorage.setItem(saveKey,JSON.stringify({version:1,level:1,seed:20,moves:9,hintsLeft:3,
+    masks:[1,7,10,10,8,4,7,10,10,8,7,15,12,6,12,5,5,5,5,1,1,1,3,11,8]}));
+ for(const file of ['js/net-engine.js','js/net-session.js','js/net.js'])a.w.eval(fs.readFileSync(file,'utf8'));
+ const win=d.getElementById('victory');
+ assert.equal(win.hidden,true);assert.equal(a.tones(),0);assert.deepEqual(a.vibes,[]);
+ d.querySelector('#net-board [data-index="0"]').click();
+ assert.equal(win.hidden,true);now+=40;
+ d.querySelector('#net-board [data-index="1"]').click();
+ assert.equal(win.hidden,false);assert.equal(win.classList.contains('game-fx-win'),!reduce);
+ assert.equal(JSON.parse(a.w.localStorage.getItem(saveKey)).moves,11);
+ assert.deepEqual(JSON.parse(a.w.localStorage.getItem(KEY)),prefs);
+ assert.equal(a.tones(),tones);assert.deepEqual(a.vibes,haptics);
+ await a.w.happyDOM.close();
 }
 // Exercise explicit Net events with the real board and optional helper present.
 const nw=new Window({url:'https://example.test/game/net.html'});

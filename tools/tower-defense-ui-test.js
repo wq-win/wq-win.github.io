@@ -19,7 +19,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 async function testSharedStorage(Window) {
     const SAVE='mylog-forest-defense-checkpoint-v2', STARS='mylog-forest-tactics-stars-v1';
     const items=new Map(), writes=[], tabs=[];
-    function open({ failFirstRead = false, failLegacyRead = false } = {}) {
+    function open({ failFirstRead = false, failLegacyRead = false, haptic } = {}) {
         const w=new Window({url:'https://example.test/game/tower-defense.html',
             settings:{disableJavaScriptEvaluation:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
         tabs.push(w);
@@ -33,6 +33,12 @@ async function testSharedStorage(Window) {
         }});
         let frame, now=1000;
         w.requestAnimationFrame=fn=>{frame=fn;return 1;};
+        if(haptic){
+            w.matchMedia=()=>({matches:false});
+            w.Date.now=()=>haptic.now;
+            Object.defineProperty(w.navigator,'vibrate',{value:n=>{haptic.calls.push(Array.isArray(n)?Array.from(n):n);return true;}});
+            w.eval(fs.readFileSync(path.join(root,'game/js/game-feedback.js'),'utf8'));
+        }
         w.ForestDefense=E; w.eval(instrumented);
         return {
             slots:w.document.querySelectorAll('.td-slot'), get:id=>w.document.getElementById(id),
@@ -130,6 +136,16 @@ async function testSharedStorage(Window) {
         assert.equal(migration.w.__tdTest.state.level,6);
         assert.equal(JSON.parse(items.get(SAVE)).version,2);
         assert.equal(writes.filter(key=>key===SAVE).length,1);
+        items.delete(SAVE); items.delete(LEGACY);
+        const feedbackKey='mylog-game-feedback-v1', prefs='{"sound":false,"vibration":true}';
+        items.set(feedbackKey,prefs);
+        const haptic={now:1000,calls:[]}, rewarding=open({haptic});
+        assert.deepEqual(haptic.calls,[],'restoring the game does not play a vibration');
+        rewarding.slots[0].click();
+        assert.deepEqual(haptic.calls,[12],'successful tower build has its normal pattern');
+        haptic.now+=40; rewarding.finish(1,20);
+        assert.deepEqual(haptic.calls,[12,[12,65,18]],'winning is not throttled by a recent build');
+        assert.equal(items.get(feedbackKey),prefs);
         console.log('Tower defense shared storage: stale inspection/rejected build, committed checkpoints, star maxima, and invalid storage passed.');
     } finally {
         for (const w of tabs) await w.happyDOM.close();

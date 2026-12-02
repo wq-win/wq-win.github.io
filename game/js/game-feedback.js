@@ -9,7 +9,7 @@
     root.GameFeedback = { create(options = {}) {
         const key = options.key || 'mylog-game-feedback-v1';
         const AC = root.AudioContext || root.webkitAudioContext;
-        let sound = false, vibration = false, audio, destroyed = false, last = -Infinity;
+        let sound = false, vibration = false, audio, destroyed = false, last = -Infinity, lastKind;
         let soundAvailable = !!AC, vibrationAvailable = typeof navigator.vibrate === 'function';
         const timers = new Map(), voices = new Set();
         const localOnly = {};
@@ -118,7 +118,11 @@
         function play(kind = 'tap', target) {
             if (destroyed || document.hidden || !Object.prototype.hasOwnProperty.call(kinds, kind)) return;
             visual(kind, target);
-            const now = Date.now(); if (now - last < 60) return; last = now;
+            const now = Date.now();
+            // A first win can follow a tap immediately; duplicate wins still share the cooldown.
+            if (now - last < 60 && (kind !== 'win' || lastKind === 'win')) return;
+            last = now;
+            lastKind = kind;
             tone(kind);
             if (vibration && !reduced()) vibrate(kinds[kind].ms);
         }
