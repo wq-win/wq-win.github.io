@@ -9,7 +9,7 @@
     'parking.html': ['relax','↗','规划路线'], 'yarn.html': ['relax','〰','解压整理'],
     'snow-camp.html': ['strategy','❄','五日生存'], 'sudoku.html': ['cards','9','数字推理'],
     'spider.html': ['cards','♠','经典接龙'], 'doudizhu.html': ['cards','♥','残局挑战'],
-    'paodekuai.html': ['cards','♣','三人对局'], 'jianghu-slay/': ['strategy','刀','江湖对战'],
+    'paodekuai.html': ['cards','♣','三人对局'], 'jianghu-slay/': ['strategy','刀','江湖对战','cards'],
     'tower-defense.html': ['strategy','♜','二十关塔防'], 'net.html': ['cards','⌘','连线解谜']
   };
   var section = tools.parentElement;
@@ -18,13 +18,14 @@
     var href = card.getAttribute('href'), info = games[href];
     if (!info) return;
     card.classList.add('lobby-game'); card.dataset.category = info[0];
+    if (info[3]) card.dataset.extraCategory = info[3];
     var art = document.createElement('span'); art.className = 'lobby-art lobby-art-' + info[0]; art.textContent = info[1]; art.setAttribute('aria-hidden','true'); card.prepend(art);
     var tag = document.createElement('span'); tag.className = 'lobby-tag'; tag.textContent = info[2] + ' · 开始玩 ›'; card.appendChild(tag);
     card.addEventListener('click', function () { try { localStorage.setItem('mylog-last-game', href); } catch (_) {} });
   });
   function filter(category) {
     var count = 0;
-    cards.forEach(function (card) { card.hidden = category !== 'all' && card.dataset.category !== category; if (!card.hidden) count++; });
+    cards.forEach(function (card) { card.hidden = category !== 'all' && card.dataset.category !== category && card.dataset.extraCategory !== category; if (!card.hidden) count++; });
     tools.querySelectorAll('[data-category]').forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.category === category)); });
     document.getElementById('lobby-count').textContent = count + ' 款游戏，点开即玩';
   }
