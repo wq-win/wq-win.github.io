@@ -11,6 +11,12 @@
         {name:'双湾哨站',path:[[-35,175],[220,175],[220,420],[530,420],[530,170],[810,170],[810,330],[1035,330]],slots:[[140,265],[320,250],[365,505],[440,320],[620,265],[700,90],[900,230],[900,430]],brief:'两段回折，决定把火力放在入口还是出口。'},
         {name:'石桥急行',path:[[-35,175],[250,175],[450,330],[730,330],[860,180],[950,180],[950,330],[1035,330]],slots:[[150,265],[320,100],[365,300],[510,225],[630,420],[760,240],[850,390],[880,100]],brief:'路线较短，远程箭塔与截击火力更重要。'}
     ];
+    // The pilot changes only new runs on levels 1–3. Old checkpoints stay on the original schedule.
+    const PILOT=[
+        {order:['goblin','runner','goblin','brute','goblin','boss'],gaps:{3:.33,5:.31}},
+        {order:['runner','goblin','runner','brute','runner','boss'],gaps:{3:.53,5:.50}},
+        {order:['goblin','brute','runner','brute','brute','boss'],gaps:{2:1.02,4:.82,5:.77}}
+    ];
     const ENEMY_NAMES={goblin:'散兵',runner:'快骑',brute:'重甲',boss:'首领'};
     const PROFILES=[
         {name:'林道初战',order:['goblin','runner','goblin','brute','runner','boss'],tip:'观察下一波，再决定补塔还是升级。'},
@@ -35,10 +41,10 @@
         for(let i=0;i<lengths.length;i++) {if(distance<=lengths[i]) {const t=Math.max(0,distance)/lengths[i];return {x:path[i][0]+(path[i+1][0]-path[i][0])*t,y:path[i][1]+(path[i+1][1]-path[i][1])*t};}distance-=lengths[i];}
         return {x:path[path.length-1][0],y:path[path.length-1][1]};
     }
-    function create(level=1) {
+    function create(level=1,{classic=false}={}) {
         if(!Number.isInteger(level)||level<1||level>LEVEL_COUNT)throw new RangeError('Invalid level');
         return {
-            level,gold:300,health:20,wave:0,built:0,leaks:0,state:'ready',towers:SLOTS.map(()=>null),enemies:[],effects:[],queue:[],spawn:0,kills:0,id:0,time:0
+            level,pilot:!classic&&!!PILOT[level-1],waveLeaks:{},roundReport:null,gold:300,health:20,wave:0,built:0,leaks:0,state:'ready',towers:SLOTS.map(()=>null),enemies:[],effects:[],queue:[],spawn:0,kills:0,id:0,time:0
         };
     }
     function stats(t) {
@@ -69,18 +75,32 @@
     }
     function sell(s,index) {const t=s.towers[index];if(s.state!=='ready'||!t)return false;const base=TYPES[t.type].cost; s.gold+=Math.floor((base+(t.level>=2?Math.round(base*.8):0)+(t.level>=3?Math.round(base*1.25):0))*.7);s.towers[index]=null;return true;}
     const difficulty = level => (level-1)/(LEVEL_COUNT-1);
-    function wavePlan(level,wave) {
-        const m=mission(level),focus=m.order[wave-1];
+    function wavePlan(level,wave,pilot=true) {
+        const m=mission(level),trial=pilot?PILOT[level-1]:null,focus=(trial?.order||m.order)[wave-1];
         if(!focus)return null;
         const count=8+wave*2+Math.floor(difficulty(level)*4)+(m.name==='兽潮围城'?4:0);
         const queue=Array.from({length:count},(_,i)=> focus==='boss'?(i%3===0?'brute':i%3===1?'runner':'goblin'):focus==='brute'?(i%3===0?'goblin':'brute'):focus==='runner'?(i%4===0?'goblin':'runner'):'goblin');
         if(focus==='boss')queue.push('boss');
-        return {focus,queue,label:focus==='boss'?'首领决战':ENEMY_NAMES[focus]+'来袭',tip:focus==='brute'?'重甲减伤：魔法破甲':focus==='runner'?'快速突围：出口补防 / 减速':focus==='boss'?'首领扣 5 生命：集中单体火力':'集群推进：炮塔范围攻击',gap:focus==='goblin'?.38:focus==='brute'?.9:.62};
+        return {focus,queue,label:focus==='boss'?'首领决战':ENEMY_NAMES[focus]+'来袭',tip:focus==='brute'?'重甲减伤：魔法破甲':focus==='runner'?'快速突围：出口补防 / 减速':focus==='boss'?'首领扣 5 生命：集中单体火力':'集群推进：炮塔范围攻击',gap:trial?.gaps[wave]??(focus==='goblin'?.38:focus==='brute'?.9:.62)};
     }
     function startWave(s) {
         if(s.state!=='ready'||s.wave>=WAVES_PER_LEVEL)return false;
         s.wave++;s.state='running';s.spawn=.4;
-        s.queue=wavePlan(s.level,s.wave).queue.slice();return true;
+        s.waveLeaks={};s.roundReport=null;
+        s.queue=wavePlan(s.level,s.wave,s.pilot).queue.slice();return true;
+    }
+    const LEAK_DAMAGE={goblin:1,runner:1,brute:2,boss:5};
+    const LEAK_TIPS={
+        goblin:'把炮塔放在能覆盖弯道的塔位，用范围攻击清掉扎堆的散兵。',
+        runner:'在出口一段补箭塔，或把魔法塔前移，先减速再集火。',
+        brute:'少堆普通箭塔，留金币建魔法塔或升级已有魔法塔来破甲。',
+        boss:'给首领过路时间最长的位置补单体火力；用魔法塔拖慢它。'
+    };
+    function waveReport(s) {
+        const groups=Object.entries(s.waveLeaks)
+            .map(([type,count])=>({type,name:ENEMY_NAMES[type],count,damage:count*LEAK_DAMAGE[type]}))
+            .sort((a,b)=>b.damage-a.damage||b.count-a.count);
+        return {wave:s.wave,groups,damage:groups.reduce((sum,group)=>sum+group.damage,0),tip:groups.length?LEAK_TIPS[groups[0].type]:''};
     }
     function rating(s) {if(!['cleared','won'].includes(s.state))return 0;const {buildLimit}=mission(s.level);return 1+(s.health>=12?1:0)+(s.health>=18&&(buildLimit===null||s.built<=buildLimit)?1:0);}
     function spawn(s,type) {
@@ -102,7 +122,7 @@
         s.spawn-=dt;
         if(s.queue.length&&s.spawn<=0) {
             spawn(s,s.queue.shift());
-            s.spawn=wavePlan(s.level,s.wave).gap/(1+difficulty(s.level)*.1);
+            s.spawn=wavePlan(s.level,s.wave,s.pilot).gap/(1+difficulty(s.level)*.1);
         }
         for(const e of s.enemies) {
             e.slow=Math.max(0,e.slow-dt);
@@ -110,7 +130,8 @@
             e.distance+=e.speed*dt*(e.slow>0?.58:1);
             Object.assign(e,position(e.distance,mission(s.level).path));
             if(e.distance>=route(mission(s.level).path).total) {
-                s.health-=e.type==='boss'?5:e.type==='brute'?2:1;
+                s.health-=LEAK_DAMAGE[e.type];
+                if(s.pilot)s.waveLeaks[e.type]=(s.waveLeaks[e.type]||0)+1;
                 e.hp=0;
                 e.escaped=true;s.leaks++;
                 s.effects.push({type:'breach',x:975,y:330,life:.8,max:.8});
@@ -120,6 +141,7 @@
             s.health=0;
             s.effects=[];
             s.state='lost';
+            if(s.pilot)s.roundReport=waveReport(s);
             return;
         }
         s.towers.forEach((t,i)=> {
@@ -152,6 +174,7 @@
             return false;
         });
         if(!s.enemies.length&&!s.queue.length) {
+            if(s.pilot)s.roundReport=waveReport(s);
             s.effects=[];
             if(s.wave===WAVES_PER_LEVEL)s.state=s.level===LEVEL_COUNT?'won':'cleared';
             else {
@@ -166,6 +189,6 @@
         return true;
     }
     return {
-        MAPS,PROFILES,mission,wavePlan,rating,sell,WAVES_PER_LEVEL,LEVEL_COUNT,nextLevel,PATH,SLOTS,TYPES,total,position,create,stats,build,upgrade,upgradeCost,startWave,spawn,tick
+        MAPS,PROFILES,ENEMY_NAMES,mission,wavePlan,rating,sell,WAVES_PER_LEVEL,LEVEL_COUNT,nextLevel,PATH,SLOTS,TYPES,total,position,create,stats,build,upgrade,upgradeCost,startWave,spawn,tick
     };
 });

@@ -57,3 +57,65 @@ console.log('All five limited-build three-star challenges have deterministic val
  }
  console.log('Double-bay slot 3 geometric and actual engine-targeting regression passed.');
 }
+
+// Each pilot gives two affordable openings, different tower layouts and upgrade
+// priorities, and a full six-wave deterministic route to three stars.
+const pilotRoutes=[
+ [
+  {start:[[2,'cannon'],[4,'magic']],next:[[1,'arrow'],[3,'cannon'],[5,'magic']],branch:'reach'},
+  {start:[[1,'arrow'],[4,'magic']],next:[[0,'arrow'],[3,'magic'],[5,'arrow']],branch:'power'}
+ ],
+ [
+  {start:[[1,'magic'],[0,'arrow']],next:[[3,'magic'],[2,'cannon'],[4,'arrow']],branch:'reach'},
+  {start:[[1,'arrow'],[4,'magic']],next:[[3,'arrow'],[6,'magic'],[2,'cannon']],branch:'power'}
+ ],
+ [
+  {start:[[2,'magic'],[3,'magic']],next:[[0,'arrow'],[4,'magic'],[5,'cannon']],branch:'reach'},
+  {start:[[0,'arrow'],[3,'magic']],next:[[2,'cannon'],[4,'magic'],[5,'arrow']],branch:'power'}
+ ]
+];
+for(const [i,routes] of pilotRoutes.entries()){
+ const level=i+1;
+ for(const {start,next,branch} of routes){
+  const s=E.create(level);
+  assert.equal(s.pilot,true);
+  for(const [slot,type] of start)assert.ok(E.build(s,slot,type));
+  assert.ok(s.gold>=0);
+  while(s.state==='ready'){
+   if(s.wave>0){
+    for(const [slot,type] of next)if(!s.towers[slot])E.build(s,slot,type);
+    for(const [slot] of [...start,...next])E.upgrade(s,slot,branch);
+   }
+   assert.ok(E.startWave(s));
+   assert.deepEqual(s.queue,E.wavePlan(level,s.wave,true).queue);
+   finish(s);
+  }
+  assert.equal(s.wave,6);
+  assert.equal(E.rating(s),3,`Pilot level ${level} three-star route using ${branch}`);
+  assert.ok(s.towers.some(t=>t?.branch===branch));
+ }
+ assert.ok(Array.from({length:6},(_,j)=>j+1).some(w=>E.wavePlan(level,w,true).gap!==E.wavePlan(level,w,false).gap));
+}
+for(let level=4;level<=20;level++){
+ assert.equal(E.create(level).pilot,false);
+ for(let w=1;w<=6;w++)assert.deepEqual(E.wavePlan(level,w,true),E.wavePlan(level,w,false));
+}
+{
+ const classic=E.create(1,{classic:true});classic.wave=4;E.startWave(classic);
+ assert.deepEqual(classic.queue,E.wavePlan(1,5,false).queue);
+ assert.equal(E.wavePlan(1,5,false).focus,'runner');
+ assert.equal(E.wavePlan(1,5,true).focus,'goblin');
+ const s=E.create(1);s.health=4;E.startWave(s);s.queue=[];
+ const path=E.mission(1).path, endDistance=path.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0);
+ for(const type of ['goblin','brute','brute','runner']){
+  const enemy=E.spawn(s,type);enemy.distance=endDistance;
+ }
+ E.tick(s,1/60);
+ assert.equal(s.state,'lost');
+ assert.equal(s.leaks,4);
+ assert.deepEqual(s.roundReport.groups.map(g=>[g.type,g.count,g.damage]),[['brute',2,4],['goblin',1,1],['runner',1,1]]);
+ assert.match(s.roundReport.tip,/魔法塔.*破甲/);
+ assert.equal(s.roundReport.wave,1);
+ assert.equal(s.roundReport.damage,6);
+}
+console.log('Pilot: six distinct 3-star routes, unchanged levels 4–20, classic restore schedule, and source-attributed leak feedback passed.');

@@ -42,11 +42,11 @@
         if(typeof raw!=='string'||raw.length>5000)return null;
         try {
             const data=JSON.parse(raw),n=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
-            if(data.version===1&&n(data.level,1,E.LEVEL_COUNT))return E.create(data.level);
+            if(data.version===1&&n(data.level,1,E.LEVEL_COUNT))return E.create(data.level,{classic:true});
             if(data.version!==2||!n(data.level,1,E.LEVEL_COUNT)||!n(data.wave,0,E.WAVES_PER_LEVEL)||!n(data.gold,0,1000000)||!n(data.health,1,20)||!n(data.kills,0,1000000)||!n(data.built,0,1000000)||!n(data.leaks,0,1000000)||!['ready','cleared','won'].includes(data.state)||!Array.isArray(data.towers)||data.towers.length!==E.SLOTS.length)return null;
             if((data.state==='ready'&&data.wave>=E.WAVES_PER_LEVEL)||(data.state==='cleared'&&(data.wave!==E.WAVES_PER_LEVEL||data.level===E.LEVEL_COUNT))||(data.state==='won'&&(data.wave!==E.WAVES_PER_LEVEL||data.level!==E.LEVEL_COUNT)))return null;
             if(!data.towers.every(t=>t===null||(t&&Object.hasOwn(E.TYPES,t.type)&&n(t.level,1,3)&&(t.level<3||['power','reach'].includes(t.branch)))))return null;
-            const next=E.create(data.level);
+            const next=E.create(data.level,{classic:data.pilot!==1});
             Object.assign(next,{built:data.built,leaks:data.leaks,wave:data.wave,gold:data.gold,health:data.health,kills:data.kills,state:data.state,towers:data.towers.map(t=>t?{type:t.type,level:t.level,branch:t.branch,cooldown:0,angle:-Math.PI/2}:null)});
             return next;
         } catch(_){return null;}
@@ -81,7 +81,7 @@
         checkpointCurrent=false;
         if(!canSaveCheckpoint())return;
         try {
-            const raw=JSON.stringify({version:2,built:state.built,leaks:state.leaks,level:state.level,wave:state.wave,gold:state.gold,health:state.health,kills:state.kills,state:state.state,towers:state.towers.map(t=>t?{type:t.type,level:t.level,...(t.branch?{branch:t.branch}:{})}:null)});
+            const raw=JSON.stringify({version:2,...(state.pilot?{pilot:1}:{}),built:state.built,leaks:state.leaks,level:state.level,wave:state.wave,gold:state.gold,health:state.health,kills:state.kills,state:state.state,towers:state.towers.map(t=>t?{type:t.type,level:t.level,...(t.branch?{branch:t.branch}:{})}:null)});
             localStorage.setItem(SAVE_KEY,raw);
             expectedCheckpoint=raw;checkpointCurrent=true;
             showCheckpointNote(savedNote);
@@ -527,6 +527,24 @@
         feedback?.play('success');pulse(slotButtons[selectedSlot]);
         saveCheckpoint();sync();
     }
+    const openings=[
+        ['堵住弯道：3 号位炮塔、5 号位魔法塔；随后补一座单体塔对付首领。','先守前段：2 号位箭塔、5 号位魔法塔；重甲来前攒钱强化魔法塔。'],
+        ['集中截击：2 号位魔法塔、1 号位箭塔；在快骑后续波次前加固入口。','两段接力：2 号位箭塔、5 号位魔法塔；在内湾补火力，别让快骑一口气冲到出口。'],
+        ['先破甲：3、4 号位各一座魔法塔；第二波前补入口箭塔。','先抢清怪效率：1 号位箭塔、4 号位魔法塔；第二波前在中段补破甲。']
+    ];
+    const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
+    function syncPilot(ended) {
+        const tactic=$('pilot-tactics'),report=state.pilot?state.roundReport:null;
+        tactic.hidden=!state.pilot||ended;
+        if(state.pilot)openings[state.level-1].forEach((tip,i)=>setText($('pilot-plan-'+(i?'b':'a')),tip));
+        const recap=$('pilot-recap'),result=$('pilot-result');
+        const breakdown=report?.groups.map(g=>g.name+' ×'+g.count).join('、')||'';
+        const detail=breakdown?'第 '+report.wave+' 波漏怪：'+breakdown+'。'+report.tip:'';
+        recap.hidden=!detail||ended;
+        result.hidden=!detail||state.state!=='lost';
+        setText(recap,recap.hidden?'':detail);
+        setText(result,result.hidden?'':'本波漏怪：'+breakdown+'。下局试试：'+report.tip);
+    }
     function sync() {
         const ended=['cleared','won','lost'].includes(state.state);
         $('level').textContent=state.level;
@@ -542,9 +560,12 @@
         $('mission-tip').textContent=mission().brief+' '+mission().tip;
         $('map-name').textContent=mission().mapName;
         $('wave-total').textContent='/'+E.WAVES_PER_LEVEL;
-        const plan=E.wavePlan(state.level,Math.min(E.WAVES_PER_LEVEL,state.wave+1));
-        $('wave-preview').textContent=ended?'本关结束 · 查看星级与下一关':(state.wave===E.WAVES_PER_LEVEL?'当前：':'下一波：')+plan.label+' · '+plan.queue.length+' 个敌人 · '+plan.tip;
-        document.querySelectorAll('[data-wave-step]').forEach((b,i)=>{const completed=['running','lost'].includes(state.state)?Math.max(0,state.wave-1):state.wave;b.classList.toggle('done',i<completed);b.classList.toggle('current',!ended&&i===completed);b.classList.toggle('failed',state.state==='lost'&&i===completed);const p=E.wavePlan(state.level,i+1);b.textContent=(i+1)+' '+({goblin:'♟',runner:'➶',brute:'⬟',boss:'♛'}[p.focus]);b.title=p.label+' · '+p.tip;b.setAttribute('aria-label','第 '+(i+1)+' 波 '+p.label+' · '+p.queue.length+' 个敌人');});
+        const previewWave=state.pilot&&state.state==='running'?state.wave:Math.min(E.WAVES_PER_LEVEL,state.wave+1);
+        const plan=E.wavePlan(state.level,previewWave,state.pilot);
+        const mix=state.pilot?Object.entries(E.ENEMY_NAMES).map(([type,name])=>[name,plan.queue.filter(enemy=>enemy===type).length]).filter(([,n])=>n).map(([name,n])=>name+' ×'+n).join('、'):'';
+        syncPilot(ended);
+        $('wave-preview').textContent=ended?'本关结束 · 查看星级与下一关':(state.wave===E.WAVES_PER_LEVEL||state.pilot&&state.state==='running'?'当前：':'下一波：')+plan.label+' · '+(mix||plan.queue.length+' 个敌人')+' · '+plan.tip;
+        document.querySelectorAll('[data-wave-step]').forEach((b,i)=>{const completed=['running','lost'].includes(state.state)?Math.max(0,state.wave-1):state.wave;b.classList.toggle('done',i<completed);b.classList.toggle('current',!ended&&i===completed);b.classList.toggle('failed',state.state==='lost'&&i===completed);const p=E.wavePlan(state.level,i+1,state.pilot);b.textContent=(i+1)+' '+({goblin:'♟',runner:'➶',brute:'⬟',boss:'♛'}[p.focus]);b.title=p.label+' · '+p.tip;b.setAttribute('aria-label','第 '+(i+1)+' 波 '+p.label+' · '+p.queue.length+' 个敌人');});
         $('health').textContent=state.health;
         $('gold').textContent=state.gold;
         $('wave').textContent=state.wave;
@@ -557,6 +578,7 @@
             const t=state.towers[i];
             b.style.left=mission().slots[i][0]/10+'%';b.style.top=mission().slots[i][1]/6+'%';
             b.classList.toggle('built',!!t);
+            setText(b,state.pilot&&!t?String(i+1):'+');
             b.classList.toggle('chosen',selectedSlot===i);
             b.disabled=paused||ended;
             b.setAttribute('aria-label',t?`${i+1} 号位 ${E.TYPES[t.type].name} ${t.level} 级，选择查看升级`:`${i+1} 号空建筑位，建造${E.TYPES[selectedType].name}，${E.TYPES[selectedType].cost} 金币`);
@@ -588,7 +610,7 @@
         if(paused||ended) {
             $('result-icon').textContent=ended?(state.state==='lost'?'♜':'★'.repeat(E.rating(state))+'☆'.repeat(3-E.rating(state))):'Ⅱ';
             $('result-title').textContent=paused?'林地暂时宁静':state.state==='won'?'全部关卡通关！':state.state==='cleared'?`第 ${state.level} 关守卫成功！`:'防线失守';
-            $('result-text').textContent=paused?'准备好后，继续守护翡翠林地。':state.state==='won'?`你守住了全部 ${E.LEVEL_COUNT} 关！本关剩余 ${state.health} 点生命。`:state.state==='cleared'?`已守住本关 ${E.WAVES_PER_LEVEL} 波，剩余 ${state.health} 点生命。下一关更换战术与战场；生命、金币和建筑重置。`:`第 ${state.level} 关 · 守到了第 ${state.wave} 波。试试在弯道集中火力，再搭配魔法塔减速。`;
+            $('result-text').textContent=paused?'准备好后，继续守护翡翠林地。':state.state==='won'?`你守住了全部 ${E.LEVEL_COUNT} 关！本关剩余 ${state.health} 点生命。`:state.state==='cleared'?`已守住本关 ${E.WAVES_PER_LEVEL} 波，剩余 ${state.health} 点生命。下一关更换战术与战场；生命、金币和建筑重置。`:`第 ${state.level} 关 · 守到了第 ${state.wave} 波。${state.pilot?'':'试试在弯道集中火力，再搭配魔法塔减速。'}`;
             $('result-action').textContent=paused?'继续守卫':state.state==='cleared'?`进入第 ${state.level+1} 关 →`:state.state==='won'?'从第 1 关再挑战':'重试本关';
         }
     }
