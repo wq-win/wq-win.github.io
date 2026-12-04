@@ -50,6 +50,21 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
       assert.ok(hits.filter(a=>new URL(a.href).pathname.startsWith('/english/')).every(a=>a.textContent.includes(term)), query);
     }
   }
+  for (const [series, label] of [['rl','强化学习'],['llm','大语言模型'],['robot-learn','机器人学习'],['robot-classic','机器人经典基础']]) {
+    const papers = index.filter(item => item.series === series && item.kind === 'paper');
+    assert.equal(papers.length, 100);
+    for (const paper of path === '/' ? papers : [papers[60]]) {
+      const number = Number(paper.id.split(':')[1].match(/^\d+/)[0]);
+      const query = label + '第' + number + '篇';
+      assert.deepEqual(results(query).map(a => new URL(a.href).pathname), ['/' + paper.url], query + ' from ' + path);
+    }
+  }
+  for (const query of ['强化学习 第 ６１ 篇', '强化学习系列61篇', 'RL第061篇']) {
+    assert.deepEqual(results(query).map(a => new URL(a.href).pathname), ['/rl/61-cpo.html'], query);
+  }
+  for (const query of ['强化学习第0篇', '大语言模型第101篇']) {
+    assert.equal(results(query).length, 0, query);
+  }
   const lessonPaths = new Set(index.filter(item => item.kind === 'lesson').map(item => '/' + item.url));
   const lessonHits = hits => hits.filter(a => lessonPaths.has(new URL(a.href).pathname));
   for (const query of ['７年级 名词', '7年级名词', '七年级名词']) {

@@ -45,6 +45,17 @@
             .trim();
     }
 
+    function numberedPaperQuery(query) {
+        const match = /^(强化学习|大语言模型|机器人学习|机器人经典基础|rl|llm)\s*(?:系列\s*)?(第\s*)?(\d{1,3})\s*(篇)?$/.exec(query);
+        if (!match || (!match[2] && !match[4])) return null;
+        const series = {
+            '强化学习': 'rl', rl: 'rl', '大语言模型': 'llm', llm: 'llm',
+            '机器人学习': 'robot-learn', '机器人经典基础': 'robot-classic'
+        }[match[1]];
+        const number = Number(match[3]);
+        return { series, number };
+    }
+
     function schoolQuery(query) {
         const match = /^(?:([3-9三四五六七八九])年级|(高[一二三]))\s*(?:([上下])(?:学期|册|(?=\s|$))\s*)?(.*)$/.exec(query);
         if (!match) return null;
@@ -170,7 +181,12 @@
         const normalizedQuery = normalize(query);
         const preferred = preferredPath(normalizedQuery);
         const school = schoolQuery(normalizedQuery);
-        const ranked = index
+        const paper = numberedPaperQuery(normalizedQuery);
+        const ranked = paper
+            ? index.filter((item) => item.kind === 'paper' && item.series === paper.series
+                && Number(/^(\d+)-/.exec(item.id.slice(paper.series.length + 1))?.[1]) === paper.number)
+                .map((item) => ({ item }))
+            : index
             .map((item) => ({ item, score: scoreForQuery(item, normalizedQuery, school), promoted: preferred === item.url }))
             .filter((entry) => entry.promoted || entry.score >= 18)
             .sort((a, b) => Number(b.promoted) - Number(a.promoted) || b.score - a.score)
