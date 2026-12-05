@@ -533,17 +533,27 @@
         ['先破甲：3、4 号位各一座魔法塔；第二波前补入口箭塔。','先抢清怪效率：1 号位箭塔、4 号位魔法塔；第二波前在中段补破甲。']
     ];
     const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
+    const leakBreakdown=report=>report?.groups.map(g=>g.name+' ×'+g.count).join('、')||'';
+    function pilotSettlement(report,breakdown) {
+        if(!state.pilot)return '';
+        if(state.state==='lost')return breakdown?'本波漏怪：'+breakdown+'。下局试试：'+report.tip:'';
+        if(state.state!=='cleared'||E.rating(state)>=3)return '';
+        if(breakdown)return `第 ${report.wave} 波漏怪：${breakdown}。下局试试：${report.tip}`;
+        const gap=E.THREE_STAR_HEALTH-state.health;
+        return gap>0?`离三星还差 ${gap} 点生命（需要 ${E.THREE_STAR_HEALTH} 点）。`:'';
+    }
     function syncPilot(ended) {
         const tactic=$('pilot-tactics'),report=state.pilot?state.roundReport:null;
         tactic.hidden=!state.pilot||ended;
         if(state.pilot)openings[state.level-1].forEach((tip,i)=>setText($('pilot-plan-'+(i?'b':'a')),tip));
         const recap=$('pilot-recap'),result=$('pilot-result');
-        const breakdown=report?.groups.map(g=>g.name+' ×'+g.count).join('、')||'';
+        const breakdown=leakBreakdown(report);
         const detail=breakdown?'第 '+report.wave+' 波漏怪：'+breakdown+'。'+report.tip:'';
         recap.hidden=!detail||ended;
-        result.hidden=!detail||state.state!=='lost';
+        const settlement=pilotSettlement(report,breakdown);
+        result.hidden=!settlement;
         setText(recap,recap.hidden?'':detail);
-        setText(result,result.hidden?'':'本波漏怪：'+breakdown+'。下局试试：'+report.tip);
+        setText(result,settlement);
     }
     function sync() {
         const ended=['cleared','won','lost'].includes(state.state);
@@ -689,7 +699,11 @@
             recordStars();
             if(['cleared','won','lost'].includes(state.state))feedback?.play(state.state==='lost'?'error':'win');
             if(state.state==='ready'&&state.wave>0)announce(`第 ${state.wave} 波守住了！获得补给金币，准备好了再开始下一波。`);
-            if(state.state==='cleared')announce(`第 ${state.level} 关的 ${E.WAVES_PER_LEVEL} 波已完成，可以进入下一关。`);
+            if(state.state==='cleared') {
+                const report=state.roundReport;
+                const detail=pilotSettlement(report,leakBreakdown(report));
+                announce(`第 ${state.level} 关的 ${E.WAVES_PER_LEVEL} 波已完成，可以进入下一关。`+detail);
+            }
             if(state.state==='won')announce(`守卫成功！全部 ${E.LEVEL_COUNT} 关已完成。`);
             if(state.state==='lost')announce('防线失守。可重试当前关卡。');
             wasState=state.state;

@@ -3,7 +3,7 @@
     else root.ForestDefense=factory();
 })(typeof globalThis!=='undefined'?globalThis:this,function() {
     'use strict';
-    const WAVES_PER_LEVEL=6,LEVEL_COUNT=20;
+    const WAVES_PER_LEVEL=6,LEVEL_COUNT=20,THREE_STAR_HEALTH=18;
     const PATH=[[ -35,175],[175,175],[310,290],[510,290],[655,447],[815,447],[925,330],[1035,330]];
     const SLOTS=[[145,265],[300,190],[435,385],[525,190],[655,325],[785,350],[870,520],[915,230]];
     const MAPS=[
@@ -24,7 +24,7 @@
         {name:'铁甲先锋',order:['goblin','brute','runner','brute','brute','boss'],tip:'重甲抵抗物理攻击，魔法塔能直接穿透。'},
         {name:'兽潮围城',order:['goblin','goblin','runner','goblin','brute','boss'],tip:'密集兽潮适合炮塔；保留单体火力应对首领。'}
     ];
-    function mission(level) {const map=MAPS[(level-1)%MAPS.length],profile=PROFILES[(level-1)%PROFILES.length];const buildLimit=level%4===0?5:null;return {...map,...profile,mapName:map.name,goal:buildLimit===null?'三星挑战：以至少 18 点生命守住六波':`三星挑战：生命至少 18，累计建塔不超过 ${buildLimit} 座`,limited:buildLimit!==null,buildLimit};}
+    function mission(level) {const map=MAPS[(level-1)%MAPS.length],profile=PROFILES[(level-1)%PROFILES.length];const buildLimit=level%4===0?5:null;return {...map,...profile,mapName:map.name,goal:buildLimit===null?`三星挑战：以至少 ${THREE_STAR_HEALTH} 点生命守住六波`:`三星挑战：生命至少 ${THREE_STAR_HEALTH}，累计建塔不超过 ${buildLimit} 座`,limited:buildLimit!==null,buildLimit};}
     const TYPES= {
         arrow: {
             name:'箭塔',cost:90,range:175,damage:22,rate:.65,color:'#b7df65',description:'射速快 · 应对游骑兵'
@@ -102,7 +102,7 @@
             .sort((a,b)=>b.damage-a.damage||b.count-a.count);
         return {wave:s.wave,groups,damage:groups.reduce((sum,group)=>sum+group.damage,0),tip:groups.length?LEAK_TIPS[groups[0].type]:''};
     }
-    function rating(s) {if(!['cleared','won'].includes(s.state))return 0;const {buildLimit}=mission(s.level);return 1+(s.health>=12?1:0)+(s.health>=18&&(buildLimit===null||s.built<=buildLimit)?1:0);}
+    function rating(s) {if(!['cleared','won'].includes(s.state))return 0;const {buildLimit}=mission(s.level);return 1+(s.health>=12?1:0)+(s.health>=THREE_STAR_HEALTH&&(buildLimit===null||s.built<=buildLimit)?1:0);}
     function spawn(s,type) {
         const data= {
             goblin:[55,50,11,0],runner:[38,78,12,0],brute:[135,34,18,.5],boss:[950,27,45,.3]
@@ -189,6 +189,6 @@
         return true;
     }
     return {
-        MAPS,PROFILES,ENEMY_NAMES,mission,wavePlan,rating,sell,WAVES_PER_LEVEL,LEVEL_COUNT,nextLevel,PATH,SLOTS,TYPES,total,position,create,stats,build,upgrade,upgradeCost,startWave,spawn,tick
+        MAPS,PROFILES,ENEMY_NAMES,mission,wavePlan,rating,sell,WAVES_PER_LEVEL,LEVEL_COUNT,THREE_STAR_HEALTH,nextLevel,PATH,SLOTS,TYPES,total,position,create,stats,build,upgrade,upgradeCost,startWave,spawn,tick
     };
 });

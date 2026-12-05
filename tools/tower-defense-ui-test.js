@@ -12,7 +12,7 @@ const root = path.resolve(__dirname, '..');
 const E = require('../js/tower-defense-engine.js');
 const page = fs.readFileSync(path.join(root, 'game/tower-defense.html'), 'utf8');
 const controller = fs.readFileSync(path.join(root, 'js/tower-defense.js'), 'utf8');
-const instrumented = controller.replace(/\}\)\(\);\s*$/, '\nwindow.__tdTest = { get state() { return state; }, sync, restoreCheckpoint };\n})();');
+const instrumented = controller.replace(/\}\)\(\);\s*$/, '\nwindow.__tdTest = { get state() { return state; }, sync, restoreCheckpoint, saveCheckpoint };\n})();');
 assert.notEqual(instrumented, controller, 'Test-only state instrumentation installed');
 const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -154,6 +154,71 @@ async function testSharedStorage(Window) {
         assert.equal(JSON.parse(items.get(SAVE)).pilot,1);
         assert.equal(open().w.__tdTest.state.pilot,true,'new pilot run reloads with the same schedule');
         items.delete(SAVE); items.delete(LEGACY);
+        // Run legal six-wave routes, then render their actual engine reports in the live controller.
+        function clearPilot(level, earlyLeak) {
+            const s=E.create(level);
+            const first=[1, level===1?'arrow':'magic'];
+            const second=level===1?[4,'magic']:[0,'arrow'];
+            const extra=level===1?[[0,'arrow'],[3,'magic'],[5,'arrow']]:[[3,'magic'],[2,'cannon'],[4,'arrow']];
+            assert.ok(E.build(s,...first));
+            if(!earlyLeak)assert.ok(E.build(s,...second));
+            const healthByWave=[];
+            while(s.state==='ready'){
+                if(s.wave===1&&earlyLeak)assert.ok(E.build(s,...second));
+                if(s.wave===5&&level===1&&earlyLeak===false)assert.ok(E.sell(s,second[0]));
+                else if(s.wave>0){
+                    for(const [slot,type] of extra)if(!s.towers[slot])E.build(s,slot,type);
+                    for(const [slot] of [first,second,...extra])E.upgrade(s,slot,level===1?'power':'reach');
+                }
+                assert.ok(E.startWave(s));
+                for(let i=0;i<20000&&s.state==='running';i++)E.tick(s,1/60);
+                healthByWave.push(s.health);
+            }
+            assert.equal(s.state,'cleared');
+            return [s,healthByWave];
+        }
+        const settlement=open();
+        const render=state=>{Object.assign(settlement.w.__tdTest.state,state);settlement.w.__tdTest.sync();};
+        const result=settlement.get('pilot-result');
+        const [boss]=clearPilot(1,false);
+        assert.equal(boss.health,15);
+        assert.equal(E.rating(boss),2);
+        assert.deepEqual(boss.roundReport.groups.map(g=>g.type),['boss']);
+        render(boss);
+        assert.equal(result.hidden,false);
+        assert.match(result.textContent,/第 6 波漏怪：首领 ×1.*单体火力/);
+        assert.match(settlement.get('result-action').textContent,/进入第 2 关/);
+        const [early,healthByWave]=clearPilot(2,true);
+        assert.deepEqual(healthByWave,[17,17,17,17,17,17]);
+        assert.equal(E.rating(early),2);
+        assert.deepEqual(early.roundReport.groups,[]);
+        render(early);
+        assert.equal(result.hidden,false);
+        assert.match(result.textContent,/离三星还差 1 点生命（需要 18 点）/);
+        settlement.w.__tdTest.saveCheckpoint();
+        const restoredRaw=items.get(SAVE);
+        assert.equal(JSON.parse(restoredRaw).state,'cleared');
+        writes.length=0;
+        const recapReload=open();
+        assert.match(recapReload.get('pilot-result').textContent,/离三星还差 1 点生命/);
+        assert.equal(items.get(SAVE),restoredRaw);
+        assert.deepEqual(writes,[]);
+        render({...early,health:20});
+        assert.equal(result.hidden,true);
+        assert.equal(result.textContent,'');
+        render({...boss,pilot:false});
+        assert.equal(result.hidden,true, 'classic saves do not receive pilot advice');
+        render({...early,level:4,pilot:false});
+        assert.equal(result.hidden,true, 'levels beyond the pilot are unchanged');
+        render({...boss,state:'ready'});
+        assert.equal(result.hidden,true);
+        assert.match(settlement.get('pilot-recap').textContent,/首领 ×1/);
+        render({...boss,state:'lost',health:0});
+        assert.equal(result.hidden,false);
+        assert.match(result.textContent,/本波漏怪：首领 ×1.*单体火力/);
+        assert.match(settlement.get('result-action').textContent,/重试本关/);
+        items.delete(SAVE);
+
         const feedbackKey='mylog-game-feedback-v1', prefs='{"sound":false,"vibration":true}';
         items.set(feedbackKey,prefs);
         const haptic={now:1000,calls:[]}, rewarding=open({haptic});
