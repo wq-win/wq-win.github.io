@@ -121,6 +121,44 @@ for (const series of ['rl', 'llm', 'robot-classic', 'robot-learn']) {
  await w.happyDOM.close();
 }
 
+// An optional library failure must not hide the catalog or disable its search.
+for (const series of ['rl', 'llm', 'robot-classic', 'robot-learn']) {
+ for (const failure of ['none', 'aos', 'missing', 'mermaid-init', 'mermaid-run', 'mermaid-reject']) {
+  const w=create(), d=w.document, html=read(series+'/index.html');
+  const failureError=new Error('synthetic optional library failure');
+  const calls=[];
+  // Avoid happy-dom's default reporting of the deliberately injected error.
+  w.happyDOM.settings.disableErrorCapturing=true;
+  d.write(html.replace(/<script[\s\S]*?<\/script>/g,''));
+  if (failure !== 'missing') w.AOS={init(){
+   calls.push('aos');
+   if(failure==='aos') throw failureError;
+  }};
+  if (failure !== 'missing') w.mermaid={
+   initialize(){calls.push('mermaid-init'); if(failure==='mermaid-init') throw failureError;},
+   run(){
+    calls.push('mermaid-run');
+    if(failure==='mermaid-run') throw failureError;
+    if(failure==='mermaid-reject') return Promise.reject(failureError);
+   }
+  };
+  w.console.warn=()=>{};
+  w.eval(read(series+'/js/catalog.js'));
+  w.eval(read('js/series-hub.js'));
+  w.eval(scripts(html).find(s=>s.includes('SeriesHub.init')));
+  d.dispatchEvent(new w.Event('DOMContentLoaded'));
+  const input=d.querySelector('#series-search, #rl-search');
+  const root=d.querySelector('#series-catalog, #rl-catalog');
+  const buttons=d.querySelectorAll('[data-era]');
+  check(buttons.length>1 && root.querySelectorAll('a.article-card').length>=100, series+' catalog available with '+failure);
+  input.value='第61篇'; input.dispatchEvent(new w.Event('input'));
+  check(root.querySelectorAll('a.article-card').length===1,series+' search available with '+failure);
+  check(!d.querySelector('main [data-aos]')===(failure==='aos'||failure==='missing'),series+' AOS fallback used only when needed');
+  assert.deepEqual(calls,failure==='missing'?[]:failure==='mermaid-init'?['aos','mermaid-init']:['aos','mermaid-init','mermaid-run']);
+  await w.happyDOM.close();
+ }
+}
+
 // Glossary uses canonical term as well as visible Chinese/English text.
 for(const q of ['RoPE','rope','旋转位置编码','Rotary Position Embedding']) {
  const w=create('https://mylog.test/glossary.html?q='+encodeURIComponent(q)),d=w.document;
