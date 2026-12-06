@@ -134,17 +134,6 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            if (global.AOS) {
-                global.AOS.init({ duration: 700, once: true });
-            }
-            if (global.mermaid) {
-                global.mermaid.initialize({
-                    startOnLoad: false,
-                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'neutral',
-                    securityLevel: 'loose'
-                });
-                global.mermaid.run();
-            }
             if (global.SeriesChrome) {
                 global.SeriesChrome.mount({
                     root: config.root || '../',
@@ -164,6 +153,31 @@
                     queryDay = resolveDay(query);
                     renderCatalog();
                 });
+            }
+            // Keep optional presentation libraries from blocking the catalog.
+            const main = document.querySelector('main');
+            const showWithoutAnimation = () => {
+                if (main) main.querySelectorAll('[data-aos]').forEach(node => node.removeAttribute('data-aos'));
+            };
+            try {
+                if (global.AOS) global.AOS.init({ duration: 700, once: true });
+                else showWithoutAnimation();
+            } catch (error) {
+                showWithoutAnimation();
+                console.warn('Series animations are unavailable.', error);
+            }
+            if (global.mermaid) {
+                const reportDiagramError = error => console.warn('Series diagram is unavailable.', error);
+                try {
+                    global.mermaid.initialize({
+                        startOnLoad: false,
+                        theme: document.documentElement.classList.contains('dark') ? 'dark' : 'neutral',
+                        securityLevel: 'loose'
+                    });
+                    Promise.resolve(global.mermaid.run()).catch(reportDiagramError);
+                } catch (error) {
+                    reportDiagramError(error);
+                }
             }
         });
     }
