@@ -2,7 +2,7 @@
 
 [系列首页](README.md) · [上一篇](99-apprenticeship-irl.md) · [系列收尾](61-系列收尾.md)
 
-**原论文与版本**：Brian D. Ziebart、Andrew Maas、J. Andrew Bagnell、Anind K. Dey，*Maximum Entropy Inverse Reinforcement Learning*，AAAI 2008，pp.1433–1438。[AAAI官方公告](https://aaaipress.org/Pressroom/Releases/release-08-0710.php)给出的会议日期是2008年7月13–17日，地点Chicago；未核定早于会议的首次预印本公开日期。本文核读[CMU Robotics Institute保存的2008年6页原版](https://publications.ri.cmu.edu/storage/publications/pub_files/2008/7/AAAI2008-bziebart.pdf)，并对照[作者提供的纠错版](https://www.cs.cmu.edu/~bziebart/publications/maxentirl-bziebart.pdf)的Algorithm 1。[作者出版页](https://www.cs.cmu.edu/~bziebart/publications/maximum-entropy-inverse-reinforcement-learning.html)明确说明修正了原算法的off-by-one错误；纠错PDF首页版权栏写2010，不应据此把论文首发年改成2010，也不能将它称为原样2008版。未核实精确的修订发布日期。
+**原论文与版本**：Brian D. Ziebart、Andrew Maas、J. Andrew Bagnell、Anind K. Dey，*Maximum Entropy Inverse Reinforcement Learning*，AAAI 2008，pp.1433–1438。[AAAI官方会议日程](https://aaai.org/wp-content/uploads/2023/01/aaai08program.pdf#page=1)给出的会议日期是2008年7月13–17日，地点Chicago；未核定早于会议的首次预印本公开日期。本文核读[CMU Robotics Institute保存的2008年6页原版](https://publications.ri.cmu.edu/storage/publications/pub_files/2008/7/AAAI2008-bziebart.pdf)，并对照[作者提供的纠错版](https://www.cs.cmu.edu/~bziebart/publications/maxentirl-bziebart.pdf)的Algorithm 1。[作者出版页](https://www.cs.cmu.edu/~bziebart/publications/maximum-entropy-inverse-reinforcement-learning.html)明确说明修正了原算法的off-by-one错误；纠错PDF首页版权栏写2010，不应据此把论文首发年改成2010，也不能将它称为原样2008版。未核实精确的修订发布日期。
 
 ### 接住上一章留下的自由度
 
