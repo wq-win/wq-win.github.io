@@ -135,6 +135,7 @@ EXTRA_EDGES = [
     ("robot-classic:003-astar", "robot-classic:040-rrt"),
     ("robot-classic:002-kalman", "robot-classic:041-mcl"),
     ("rl:04-q-learning", "game:rl-q-learning"),
+    ("rl:04-q-learning", "game:rl-value"),
     ("llm:007-attention", "game:llm-attention"),
     ("llm:015-transformer", "game:llm-attention"),
     ("robot-classic:003-astar", "game:classic-astar"),

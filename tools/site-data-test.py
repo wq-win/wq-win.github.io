@@ -64,6 +64,14 @@ class RelatedLabelTests(unittest.TestCase):
         self.assertEqual(find("rl:13-dpg", "robot-learn:013-naf")["reason"], "跨系列相关方法")
         self.assertEqual(find("rl:13-dpg", "rl:17-ddpg")["reason"], "同系列相关方法")
         self.assertEqual(find("rl:27-ppo", "game:rl-ppo")["reason"], "对照阅读")
+
+        # The demo already points to RL #04; preserve both lab choices on the article.
+        paper, value, maze = "rl:04-q-learning", "game:rl-value", "game:rl-q-learning"
+        self.assertEqual(find(paper, value)["url"], "game/rl/value-iteration.html")
+        self.assertEqual(find(paper, maze)["url"], "game/rl/q-learning.html")
+        self.assertEqual(find("rl:02-td-lambda", value)["url"], "game/rl/value-iteration.html")
+        demo = (ROOT / "game/rl/value-iteration.html").read_text()
+        self.assertIn('href="../../rl/04-q-learning.html"', demo)
         for source, destination, label in [
             ("00-reading-guide", "00-reading-guide", "跨系列导读"),
             ("00-timeline", "00-timeline", "跨系列总览"),
