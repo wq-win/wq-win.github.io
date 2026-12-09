@@ -16,7 +16,7 @@
     <main class="container mx-auto px-4 py-10 max-w-5xl">
         <p class="text-sm text-gray-500 mb-3"><a href="../index.html" class="text-primary">演示</a> / <a href="index.html" class="text-primary">强化学习</a> / 价值迭代</p>
         <h1 class="text-3xl font-bold mb-3">价值迭代</h1>
-        <p class="text-gray-600 mb-4">从终点把价值往回传。每扫一遍，走廊里的颜色会绕过墙扩散，不会穿过障碍走直线。点空格改终点。</p>
+        <p class="text-gray-600 mb-4">从终点把价值往回传。每扫一遍，终点的影响沿通道向外传一格，不会穿墙。深紫色可以对应多个数值，观察蓝点起点时，请结合格内数字和提示。点空格改终点。</p>
         <div class="demo-toolbar">
             <button id="step" class="bg-primary text-white">扫一遍</button>
             <button id="play" class="border">连续迭代</button>
@@ -26,6 +26,7 @@
             <label>速度 <input id="speed" type="range" min="1" max="40" value="12"></label>
             <span id="status" class="text-sm text-gray-500">迭代 0</span>
         </div>
+        <p id="arrival" role="status" class="text-sm mb-2"></p>
         <canvas id="c" class="demo-canvas"></canvas>
         <p class="text-sm mt-4"><a class="text-primary" href="../../rl/04-q-learning.html">对照精读：Q-learning / 贝尔曼最优</a></p>
     </main>
@@ -40,15 +41,34 @@
         const pad = 18, cell = Math.min((W - pad * 2) / maze.width, (H - pad * 2) / maze.height);
         const ox = (W - maze.width * cell) / 2, oy = (H - maze.height * cell) / 2;
         const ACT = [[1,0],[0,1],[-1,0],[0,-1]];
-        let V = {}, n = 0, playing = false;
+        const arrival = document.getElementById('arrival');
+        let V = {}, n = 0, playing = false, firstArrival = Infinity;
         function key(x, y) { return x + ',' + y; }
         function wall(x, y) { return maze.walls.has(key(x, y)); }
+        // Each synchronous sweep carries the terminal seed across at most one grid edge.
+        function sweepsToStart() {
+            const queue = [[maze.goal.x, maze.goal.y, 0]];
+            const seen = new Set([key(maze.goal.x, maze.goal.y)]);
+            for (let i = 0; i < queue.length; i += 1) {
+                const [x, y, d] = queue[i];
+                if (x === maze.start.x && y === maze.start.y) return d;
+                ACT.forEach(([dx, dy]) => {
+                    const nx = x + dx, ny = y + dy, k = key(nx, ny);
+                    if (nx < 0 || ny < 0 || nx >= maze.width || ny >= maze.height || wall(nx, ny) || seen.has(k)) return;
+                    seen.add(k);
+                    queue.push([nx, ny, d + 1]);
+                });
+            }
+            return Infinity;
+        }
         function reset() {
             V = {};
             n = 0;
             for (let y = 0; y < maze.height; y += 1) for (let x = 0; x < maze.width; x += 1) V[key(x, y)] = 0;
             V[key(maze.goal.x, maze.goal.y)] = 1;
             document.getElementById('status').textContent = '迭代 0';
+            firstArrival = sweepsToStart();
+            arrival.textContent = Number.isFinite(firstArrival) ? '终点的影响尚未传到起点' : '终点与起点之间没有通路';
             draw();
         }
         function backup() {
@@ -69,6 +89,7 @@
             V = next;
             n += 1;
             document.getElementById('status').textContent = '迭代 ' + n;
+            if (n === firstArrival) arrival.textContent = '第 ' + n + ' 轮：终点的影响首次传到起点';
             draw();
         }
         function policy(x, y) {
