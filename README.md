@@ -29,9 +29,13 @@ Each series begins with a Day 0 reading guide, followed by a timeline and closin
 - Search the shared 104-concept glossary and 70 scoped symbol entries
 - Use light/dark themes and responsive layouts; choose Static, Floating Light, Aurora or Stardust with strength, speed and pause in the appearance menu
 
+### Reinforcement Learning Algorithms
+
+[Reinforcement Learning Algorithms / 大话强化学习算法](https://wq-win.github.io/dahua-rl/) is a separate five-part Chinese tutorial covering DDPG, PPO, TD3, SAC, and TQC through a running racing example. It is not part of the 400-paper collection above.
+
 ### English learning
 
-The fifth series, [English learning](https://wq-win.github.io/english/), follows primary, junior-secondary, senior-secondary and university ability stages. Each original lesson includes instruction, worked examples, exercises and explained answers. Browse by stage/grade/module, use the shared search, and read the explained answers.
+[English learning](https://wq-win.github.io/english/) follows primary, junior-secondary, senior-secondary and university ability stages. Each original lesson includes instruction, worked examples, exercises and explained answers. Browse by stage/grade/module, use the shared search, and read the explained answers.
 
 Jiangxi/PEP textbook alignment is provisional, not a verified unit-by-unit or word-by-word match. The course excludes listening; 80%/95% are written-practice goals, not guaranteed exam scores. The [coverage table](https://wq-win.github.io/english/coverage.html) links authored objectives to real teaching and practice; [sources and scope](https://wq-win.github.io/english/sources.html) separate that evidence from uncompleted external textbook/standards audits.
 
@@ -83,6 +87,7 @@ wq-win.github.io/
 ├── robot-learn/               # Robot-learning series
 ├── robot-classic/             # Classic-robotics series
 │   └── (each series has HTML pages, posts/, and js/catalog.js)
+├── dahua-rl/                  # Five-part reinforcement learning tutorial
 ├── game/                      # Games and grouped algorithm demos
 │   └── assets/paodekuai/       # Shared card-table artwork
 ├── css/                       # Site and game styles

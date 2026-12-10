@@ -33,6 +33,13 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
     assert.ok([...d.querySelectorAll('.site-search-hit')].some(a => new URL(a.href).pathname === url),
       name + ' discoverable from ' + path);
   }
+  const demoLink = '/game/robot-classic/astar.html';
+  input.value = 'A* 与 Dijkstra'; input.dispatchEvent(new w.Event('input'));
+  const exactDemo = d.querySelector('.site-search-hit');
+  assert.equal(new URL(exactDemo.href).pathname, demoLink, 'exact displayed demo name ranks first from ' + path);
+  input.value = 'A* 寻路'; input.dispatchEvent(new w.Event('input'));
+  assert.ok([...d.querySelectorAll('.site-search-hit')].some(a => new URL(a.href).pathname === demoLink),
+    'previous demo search term remains discoverable from ' + path);
   const results = query => {
     input.value = query;
     input.dispatchEvent(new w.Event('input'));
