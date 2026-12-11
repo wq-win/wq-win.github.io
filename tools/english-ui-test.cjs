@@ -137,6 +137,27 @@ const { ROOT, COURSE, loadLessons } = require('./build-english.cjs');
     restore('senior', '', '七年级上册名词'); assert.equal(resultCount(), 0);
     restore('senior', '', '7年级上册'); assert.equal(resultCount(), 0);
     restore('junior', '八年级', '7年级上册'); assert.equal(resultCount(), 0);
+    for (const query of ['七年级上册、名词','７年级上册，名词','七年级、名词','七年级， 名词']) {
+      restore('junior', '七年级', '');
+      matrixQuery.value = query;
+      matrixQuery.dispatchEvent(new matrix.Event('input'));
+      const expected = ['junior-g7a-02.html','junior-g7a-03.html'];
+      assert.deepEqual(resultLinks(), expected, query);
+      const url = new URL(matrix.location.href);
+      assert.equal(url.searchParams.get('q'), query);
+      const reloaded = setup('index.html', 'index.html' + url.search + url.hash);
+      assert.equal(reloaded.document.getElementById('course-query').value, query);
+      assert.deepEqual(Array.from(reloaded.document.querySelectorAll('[data-course-lesson]:not([hidden]) a'), el => el.getAttribute('href')).sort(), expected);
+    }
+    for (const [stage, grade, query] of [
+      ['senior','','七年级上册、名词'], ['junior','八年级','七年级上册、名词'],
+      ['','','17年级、名词'], ['','','七年级、从来没有这个词']
+    ]) {
+      restore(stage, grade, query);
+      assert.equal(resultCount(), 0, query);
+    }
+    restore('primary','零基础准备','零基础①：字母、单词与规范书写');
+    assert.deepEqual(resultLinks(), ['primary-00-01.html']);
     const gradeShared = setup('index.html', 'index.html?stage=junior&q=7年级#course-directory');
     assert.equal(gradeShared.document.querySelectorAll('[data-course-lesson]:not([hidden])').length, 18);
     const deep = setup('index.html', 'index.html?stage=senior&grade=%E4%B8%89%E5%B9%B4%E7%BA%A7&q=+%E6%97%B6%E6%80%81+&keep=1#units');
