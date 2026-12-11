@@ -32,13 +32,21 @@
     }
     function apply(updateURL) {
       const droppedGrade = syncGrade();
-      const { label, semester, words } = queryParts(query.value);
-      let visible = 0;
-      cards.forEach(card => {
-        const matches = (!stage.value || card.dataset.stage === stage.value) && (!grade.value || card.dataset.grade === grade.value) && (!label || card.dataset.grade === label) && (!semester || card.dataset.semester === semester) && words.every(word => normalize(card.dataset.search).includes(word));
-        card.hidden = !matches;
-        if (matches) visible += 1;
-      });
+      const eligible = cards.filter(({dataset}) => (!stage.value || dataset.stage === stage.value) && (!grade.value || dataset.grade === grade.value));
+      function findMatches(value) {
+        const { label, semester, words } = queryParts(value);
+        return eligible.filter(({dataset}) => (!label || dataset.grade === label) && (!semester || dataset.semester === semester) && words.every(word => normalize(dataset.search).includes(word)));
+      }
+      const normalized = normalize(query.value);
+      let matches = findMatches(normalized);
+      if (!matches.length) {
+        // Preserve literal title matches before treating Chinese list punctuation as a separator.
+        const separated = normalized.replace(/(\p{Script=Han})\s*[,、]\s*(?=\p{Script=Han})/gu, '$1 ');
+        if (separated !== normalized) matches = findMatches(separated);
+      }
+      const matched = new Set(matches);
+      cards.forEach(card => { card.hidden = !matched.has(card); });
+      const visible = matched.size;
       document.querySelectorAll('[data-course-group]').forEach(group => { group.hidden = !group.querySelector('[data-course-lesson]:not([hidden])'); });
       status.textContent = `显示 ${visible} / ${cards.length} 课；目录数量不是学习掌握率。`;
       empty.hidden = visible !== 0;
