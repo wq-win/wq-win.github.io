@@ -4,46 +4,71 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname,'..');
 const read = name => fs.readFileSync(path.join(root,name),'utf8');
+const byStage = {
+  primary: ['g3a','g3b','g4a','g4b','g5a','g5b','g6a','g6b'],
+  junior: ['g7a','g7b','g8a','g8b','g9a','g9b'],
+  senior: ['g10a','g10b','g11a','g11b','g12a','g12b'],
+  college: ['college-bridge','college-reading','college-writing','college-project'],
+};
 (async()=>{
   const { Window } = await import('happy-dom');
   const w = new Window({settings:{disableJavaScriptFileLoading:true,disableJavaScriptEvaluation:true}});
   try {
     const make = file => new w.DOMParser().parseFromString(read(file),'text/html');
-    const hub = make('languages/index.html');
-    const cards = [...hub.querySelectorAll('a.language-card')];
-    assert.deepEqual(cards.map(a=>a.getAttribute('href')), ['../english/index.html','ja.html','de.html','ru.html']);
-    const english = make('english/index.html');
+    const hub = make('languages/index.html'), english = make('english/index.html');
+    assert.deepEqual([...hub.querySelectorAll('a.language-card')].map(a=>a.getAttribute('href')), ['../english/index.html','ja.html','de.html','ru.html']);
     assert.equal(english.querySelectorAll('[data-course-lesson]').length,171);
     assert.equal(english.querySelector('.course-eyebrow a').getAttribute('href'),'../languages/index.html');
-    const index = JSON.parse(read('data/search-index.json'));
-    const sitemap = read('sitemap.xml');
-    for(const slug of ['index','ja','de','ru']) {
-      const url = 'languages/'+slug+'.html';
-      assert.equal(index.filter(x=>x.url===url&&x.kind==='course').length,1,url);
-      assert(sitemap.includes('/'+url+'</loc>'),url);
+    const index = JSON.parse(read('data/search-index.json')), sitemap=read('sitemap.xml');
+    const seen = new Set();
+    function checkPage(file){
+      const key='languages/'+file;
+      assert.equal(index.filter(x=>x.url===key&&x.kind==='course').length,1,key);
+      assert(sitemap.includes('/'+key+'</loc>'),key);
+      seen.add(key);
+      const doc=make(key), ids=[...doc.querySelectorAll('[id]')].map(e=>e.id);
+      assert.equal(new Set(ids).size,ids.length,key);
+      for(const a of doc.querySelectorAll('a[href^="#"]')) assert(doc.getElementById(a.getAttribute('href').slice(1)),key+': '+a.getAttribute('href'));
+      return doc;
     }
+    checkPage('index.html');
     const data = JSON.parse(read('languages/lessons.json'));
+    let count = 0;
     for(const [slug,c] of Object.entries(data)) {
-      const course = make('languages/'+slug+'.html');
-      const lessons = [...course.querySelectorAll('article.language-lesson')];
-      const toc = [...course.querySelectorAll('#lesson-list a')].map(a=>a.getAttribute('href'));
-      assert.equal(lessons.length,5);
-      assert.deepEqual(toc,lessons.map(el=>'#'+el.id));
-      assert.equal(new Set(toc).size,5);
-      assert.equal(course.querySelector('a[href="index.html"]').textContent,'语言学习');
-      lessons.forEach((el,i)=>{
-        const [id,title,goal,notes,examples,exercises] = c.lessons[i];
-        assert.equal(el.id,id);
-        assert.equal(el.querySelector('h2').textContent,title);
-        assert(goal.length>8 && notes.length>=2);
-        assert.equal(el.querySelectorAll('[lang="'+c.tag+'"]').length,examples.length);
-        assert.equal(el.querySelectorAll('details').length,exercises.length);
-        assert([...el.querySelectorAll('details')].every(d=>!d.open && d.querySelector('summary') && d.querySelector('p').textContent.trim().length>0));
-        const next = el.querySelector('.language-lesson-nav a:last-child').getAttribute('href');
-        assert.equal(next,i===4?'#further':toc[i+1]);
-      });
+      const course=checkPage(slug+'.html'), map=JSON.parse(read('languages/content/'+slug+'.json'));
+      assert.equal(course.querySelectorAll('article.language-lesson').length,5);
       assert(course.querySelector('#further a[href^="https://"]'));
+      let track=5;
+      const nativeExamples=new Set();
+      for(const [stage,groups] of Object.entries(byStage)){
+        const file=slug+'-'+stage+'.html', stageDoc=checkPage(file);
+        assert(course.querySelector('#stages a[href="'+file+'"]'));
+        assert.deepEqual([...stageDoc.querySelectorAll('[data-group]')].map(el=>el.id),groups);
+        for(const id of groups) {
+          assert(course.querySelector('#grades a[href="'+file+'#'+id+'"]'));
+          const section=stageDoc.getElementById(id);
+          const lessons=[...section.querySelectorAll('article.language-lesson')];
+          assert.equal(lessons.length,2,id);
+          assert.equal(map[id].length,2,id);
+          for(const [n,lesson] of lessons.entries()){
+            const [slug,title,goal,notes,examples,exercises]=map[id][n];
+            assert.equal(lesson.id,'lesson-'+slug);
+            assert.equal(lesson.querySelector('h3').textContent,title);
+            assert(goal.length>=5 && notes.join('').length>=25);
+            assert(examples.length>=2 && exercises.length>=1);
+            assert.deepEqual([...lesson.querySelectorAll('[lang="'+c.tag+'"]')].map(x=>x.textContent),examples.map(x=>x[0]));
+            for(const [line] of examples) nativeExamples.add(line);
+            assert.equal(lesson.querySelectorAll('details').length,exercises.length);
+            assert([...lesson.querySelectorAll('details')].every(d=>!d.open && d.querySelector('summary') && d.querySelector('p').textContent.trim().length>0));
+            track++;
+          }
+        }
+      }
+      assert.equal(track,53);assert(nativeExamples.size>=75,slug);
+      count+=track;
     }
-    console.log('Language learning: four routes, 15 lessons, 30 answer disclosures, stable anchors, English back link, search and sitemap verified.');
+    assert.equal(count,159);
+    assert.equal(seen.size,16);
+    console.log('Language learning: 3 × 53 original lessons, 20 school terms and 4 college modules per track, all links, answer controls, English retention, search and sitemap verified.');
   } finally { await w.happyDOM.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

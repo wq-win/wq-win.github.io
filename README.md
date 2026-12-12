@@ -35,7 +35,7 @@ Each series begins with a Day 0 reading guide, followed by a timeline and closin
 
 ### Language learning
 
-The [language hub](https://wq-win.github.io/languages/) groups the existing 171 English lessons with five original starter lessons each in [Japanese](https://wq-win.github.io/languages/ja.html), [German](https://wq-win.github.io/languages/de.html), and [Russian](https://wq-win.github.io/languages/ru.html). The three starter tracks cover writing systems or spelling, basic sentence patterns, and practical situations, with explained practice and links to further resources. They do not constitute a full A1 syllabus.
+The [language hub](https://wq-win.github.io/languages/) groups the existing 171 English lessons with 53 original lessons each in [Japanese](https://wq-win.github.io/languages/ja.html), [German](https://wq-win.github.io/languages/de.html), and [Russian](https://wq-win.github.io/languages/ru.html). Each new track has five preparation lessons, two lessons per term from Grade 3 through Grade 12, and two lessons in each of four college skills modules. The tracks include worked examples, explained practice and links to further resources. Grade bands describe progression, not alignment with a particular textbook or exam.
 
 [English learning](https://wq-win.github.io/english/) follows primary, junior-secondary, senior-secondary and university ability stages. Each original lesson includes instruction, worked examples, exercises and explained answers. Browse by stage/grade/module, use the shared search, and read the explained answers.
 

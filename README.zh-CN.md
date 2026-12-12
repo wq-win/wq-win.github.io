@@ -35,7 +35,7 @@
 
 ### 语言学习
 
-[语言学习专区](https://wq-win.github.io/languages/)收录原有 171 课英语，以及[日语](https://wq-win.github.io/languages/ja.html)、[德语](https://wq-win.github.io/languages/de.html)、[俄语](https://wq-win.github.io/languages/ru.html)各 5 课。新课程从文字或拼读、基础句型和日常场景入手，含原创例句、练习、答案与外部进阶资料，不等同于完整 A1 课程。
+[语言学习专区](https://wq-win.github.io/languages/)收录原有 171 课英语，以及[日语](https://wq-win.github.io/languages/ja.html)、[德语](https://wq-win.github.io/languages/de.html)、[俄语](https://wq-win.github.io/languages/ru.html)各 53 课。每门含 5 节准备课、小学三年级至高中三年级的各年级上下册各 2 课、大学四个能力模块各 2 课。含原创例句、练习、答案与外部进阶资料；按学习难度编排，不声称对应指定教材、考试或官方课标。
 
 [英语学习](https://wq-win.github.io/english/)按小学、初中、高中、大学能力模块组织，每课包含原创讲解、例题、练习和答案解析。支持学段／年级／模块目录、全站搜索与答案解析。
 
