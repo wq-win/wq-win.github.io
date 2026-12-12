@@ -3,7 +3,7 @@
 [![中文](https://img.shields.io/badge/中文-阅读中文版-64748b?style=for-the-badge)](README.zh-CN.md)
 [![English](https://img.shields.io/badge/English-Current-2563eb?style=for-the-badge)](README.md)
 
-Paper-reading notes, a staged English-learning course, interactive algorithm demos, and browser games by **wq-win**.
+Paper-reading notes, language courses, interactive algorithm demos, and browser games by **wq-win**.
 
 [Visit the site](https://wq-win.github.io/) · [Demos & games](https://wq-win.github.io/game/) · [RSS](https://wq-win.github.io/rss.xml) · [Report an issue](https://github.com/wq-win/wq-win.github.io/issues)
 
@@ -33,7 +33,9 @@ Each series begins with a Day 0 reading guide, followed by a timeline and closin
 
 [Reinforcement Learning Algorithms / 大话强化学习算法](https://wq-win.github.io/dahua-rl/) is a separate five-part Chinese tutorial covering DDPG, PPO, TD3, SAC, and TQC through a running racing example. It is not part of the 400-paper collection above.
 
-### English learning
+### Language learning
+
+The [language hub](https://wq-win.github.io/languages/) groups the existing 171 English lessons with 53 original lessons each in [Japanese](https://wq-win.github.io/languages/ja.html), [German](https://wq-win.github.io/languages/de.html), and [Russian](https://wq-win.github.io/languages/ru.html). Each new track has five preparation lessons, two lessons per term from Grade 3 through Grade 12, and two lessons in each of four college skills modules. The tracks include worked examples, explained practice and links to further resources. Grade bands describe progression, not alignment with a particular textbook or exam.
 
 [English learning](https://wq-win.github.io/english/) follows primary, junior-secondary, senior-secondary and university ability stages. Each original lesson includes instruction, worked examples, exercises and explained answers. Browse by stage/grade/module, use the shared search, and read the explained answers.
 

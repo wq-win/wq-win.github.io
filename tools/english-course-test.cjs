@@ -195,7 +195,8 @@ for (const id of ['rl', 'llm', 'robot-learn', 'robot-classic', 'english']) {
 }
 assert(config.SITE.series.some(series => series.id === 'english'));
 assert(fs.readFileSync(path.join(ROOT, 'js/site-chrome.js'), 'utf8').includes("id: 'english'"), 'old paper pages receive English fallback nav');
-assert(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('href="english/index.html"'), 'home entry');
+assert(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('href="languages/index.html"'), 'home language entry');
+assert(fs.readFileSync(path.join(ROOT, 'languages/index.html'), 'utf8').includes('href="../english/index.html"'), 'English route from the language hub');
 assert(!/reader\.js|SeriesReader|localStorage/.test(fs.readFileSync(path.join(COURSE, 'js/course.js'), 'utf8')), 'course does not track mastery or reading as mastery');
 const localPath = /(?:^|[\s"'])\/(?:workspace|root|home|tmp)\//;
 function checkPublicHygiene(directory) {

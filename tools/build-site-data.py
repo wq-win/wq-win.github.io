@@ -632,6 +632,25 @@ def collect_items():
                           "slug": guide["slug"], "url": guide["url"], "title": guide["title"], "cardTitle": guide["title"],
                           "question": "教材主题路线 进度 学习指南 目标覆盖", "excerpt": guide["title"],
                           "year": None, "era": "", "kind": "course", "token": ""})
+    language_pages = [
+        ("index", "语言学习：英语、日语、德语、俄语", "外语课程 学外语", "英语及日语、德语、俄语的分阶段学习入口。"),
+        ("ja", "日语入门", "日语学习 学日语 日本语 Japanese 平假名 片假名 五十音", "从假名、寒暄和数字学到点单与问路。"),
+        ("de", "德语入门", "德语学习 学德语 Deutsch German 冠词 发音", "从拼读、自我介绍和冠词学到点单与问路。"),
+        ("ru", "俄语入门", "俄语学习 学俄语 Русский Russian 西里尔字母 重音", "从西里尔字母、问候和身份表达学到点单与问路。"),
+    ]
+    for lang_id, lang_label in [("ja", "日语"), ("de", "德语"), ("ru", "俄语")]:
+        for stage_id, stage_label, grade_keywords in [
+            ("primary", "小学", ""),
+            ("junior", "初中", ""),
+            ("senior", "高中", ""),
+            ("college", "大学", "读写衔接 学术阅读 实用写作 综合应用"),
+        ]:
+            language_pages.append((f"{lang_id}-{stage_id}", f"{lang_label}学习 · {stage_label}",
+                                   f"{stage_label}{lang_label} {grade_keywords}".strip(), f"{lang_label}{stage_label}阶段的分组讲解、例句、练习与解析。"))
+    for slug, title, keywords, summary in language_pages:
+        items.append({"id": f"languages:{slug}", "series": "languages", "seriesLabel": "语言学习",
+                      "slug": slug, "url": f"languages/{slug}.html", "title": title, "cardTitle": title,
+                      "question": keywords, "excerpt": summary, "year": None, "era": "", "kind": "course", "token": ""})
     return items
 
 
