@@ -217,7 +217,7 @@ const { ROOT, COURSE, loadLessons } = require('./build-english.cjs');
     chrome.SeriesChrome.mount({ root:'../', active:'english', seriesLabel:'英语学习' });
     await chrome.SiteSearch.init('../');
     const shared = chrome.document;
-    assert(shared.querySelector('#mobile-menu a[href="../english/index.html"]'), 'fifth series appears in actual shared mobile navigation');
+    assert(shared.querySelector('#mobile-menu a[href="../languages/index.html"]'), 'language hub appears in actual shared mobile navigation');
     shared.getElementById('mobile-menu-button').click(); assert(shared.getElementById('mobile-menu').classList.contains('open'));
     shared.getElementById('close-menu-button').click(); assert(!shared.getElementById('mobile-menu').classList.contains('open'));
     shared.getElementById('site-search-button').click();
