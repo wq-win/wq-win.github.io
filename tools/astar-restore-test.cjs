@@ -11,7 +11,8 @@ const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const frame = [];
 const ctx = new Proxy({}, {get: (o,k) => o[k] || (() => {})});
 const canvas = {style:{}, getContext:()=>ctx, getBoundingClientRect:()=>({width:900,height:540,left:0,top:0})};
-const nodes = {c:canvas,status:{textContent:''}, astar:{}, dijkstra:{}, reset:{}, hw:{value:'10',dataset:{scale:'0.1'}},speed:{value:'16',dataset:{}}};
+const goalMode = {pressed:'false',setAttribute(name,value) { assert.equal(name,'aria-pressed');this.pressed=value; }};
+const nodes = {'pick-goal':goalMode,'goal-instruction':{textContent:''},c:canvas,status:{textContent:''}, astar:{}, dijkstra:{}, reset:{}, hw:{value:'10',dataset:{scale:'0.1'}},speed:{value:'16',dataset:{}}};
 const env = vm.createContext({document:{readyState:'loading',addEventListener(){},getElementById:id=>nodes[id]}, SeriesChrome:{mount(){}}, setTimeout:(fn,delay)=>frame.push({fn,delay})});
 env.window=env;
 vm.runInContext(fs.readFileSync(path.join(root, 'game/js/demo-kit.js'),'utf8'),env);
@@ -142,6 +143,30 @@ async function resultPath(algorithm, expected) {
     point(...wall,true); clean(); // It is now a valid goal.
     assert.equal(goalKey(),'6,1');
     await resultPath('dijkstra',/^Dijkstra.*路径 5$/);
+
+    // Goal placement without Shift is one shot and never changes walls.
+    nodes.reset.onclick(); await resultPath('dijkstra',/^Dijkstra.*路径 36$/);
+    assert.equal(goalMode.pressed,'false');
+    goalMode.onclick();
+    assert.equal(goalMode.pressed,'true');
+    assert.match(nodes['goal-instruction'].textContent,/点一个空格/);
+    point(6,1); point(1,1); point(0,0);
+    assert.equal(goalMode.pressed,'true');
+    assert.equal(goalKey(),goal);
+    assert.equal(mazeSignature(),walls);
+    assert.match(nodes.status.textContent,/路径 36$/);
+    point(2,1); clean();
+    assert.equal(goalKey(),'2,1');
+    assert.equal(goalMode.pressed,'false');
+    assert.equal(nodes['goal-instruction'].textContent,'');
+    assert.equal(mazeSignature(),walls);
+    await resultPath('dijkstra',/^Dijkstra.*路径 1$/);
+    goalMode.onclick(); goalMode.onclick();
+    assert.equal(goalMode.pressed,'false');
+    goalMode.onclick(); nodes.reset.onclick();
+    assert.equal(goalMode.pressed,'false');
+    assert.equal(goalKey(),goal);
+    await resultPath('dijkstra',/^Dijkstra.*路径 36$/);
 
     // Heuristic weight is fixed per run; speed stays live.
     nodes.reset.onclick();
