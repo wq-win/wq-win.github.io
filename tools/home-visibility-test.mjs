@@ -45,7 +45,7 @@ for (const motion of ['no-preference', 'reduce']) {
             assert.notEqual(style.visibility, 'hidden');
             assert.ok(!style.transform || style.transform === 'none', 'no entrance displacement');
         }
-        for (const href of ['rl/index.html', 'llm/index.html', 'robot-learn/index.html', 'robot-classic/index.html', 'english/index.html', 'game/index.html']) {
+        for (const href of ['rl/index.html', 'llm/index.html', 'robot-learn/index.html', 'robot-classic/index.html', 'languages/index.html', 'game/index.html']) {
             assert.ok(d.querySelector(`main a[href="${href}"]`), `${href}: static navigation`);
         }
         assert.ok(d.querySelector('main a[href^="mailto:"]'), 'email link usable without copy script');

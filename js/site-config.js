@@ -12,7 +12,7 @@
             { id: 'llm', href: 'llm/index.html', label: '大语言模型 100 篇', short: '大语言模型' },
             { id: 'robot-learn', href: 'robot-learn/index.html', label: '机器人学习 100 篇', short: '机器人学习' },
             { id: 'robot-classic', href: 'robot-classic/index.html', label: '机器人经典基础 100 篇', short: '机器人经典' },
-            { id: 'english', href: 'english/index.html', label: '英语学习 · 小学到大学', short: '英语学习' }
+            { id: 'english', href: 'languages/index.html', label: '语言学习 · 英语、日语、德语、俄语', short: '语言学习' }
         ],
         demos: [
             { group: '函数可视化', href: 'game/function-visualizer.html', title: '函数实验室 · 23 种常见函数' },
