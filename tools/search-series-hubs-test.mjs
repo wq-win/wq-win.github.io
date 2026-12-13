@@ -84,6 +84,28 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
   for (const query of ['７年级', '7年级', '七年级']) {
     assert.deepEqual(lessonHits(results(query)).map(a => new URL(a.href).pathname), gradeOnly.map(item => '/' + item.url), query);
   }
+  for (const [queries, target] of [
+    [['日语三年级上册', '日语 三年级 上册', '日语学习 ３年级 上学期'], '/languages/ja-primary.html#g3a'],
+    [['德语七年级下册', '德语 7年级 下'], '/languages/de-junior.html#g7b'],
+    [['俄语高三下册', '俄语高 ３ 下学期', '俄语12年级下册'], '/languages/ru-senior.html#g12b'],
+  ]) {
+    for (const q of queries) {
+      assert.deepEqual(results(q).map(a => a.pathname + a.hash), [target], q);
+    }
+  }
+  assert.equal(results('日语二年级上册').length, 0);
+  assert.ok(!results('德语七年级下册说明').some(a => /^#g/.test(a.hash)));
+  assert.equal(results('小学日语')[0]?.pathname, '/languages/ja-primary.html');
+  if (path === '/') {
+    const terms = index.filter(x => x.kind === 'course-term');
+    assert.equal(terms.length, 60);
+    assert.equal(new Set(terms.map(t => t.termKey)).size, terms.length);
+    for (const term of terms) {
+      const [page, anchor] = term.url.split('#');
+      assert.ok(read(page).includes('id="' + anchor + '"'), term.url);
+      assert.equal(results(term.title)[0]?.pathname + results(term.title)[0]?.hash, '/' + term.url);
+    }
+  }
   const high = lessonHits(results('高一 定语从句'));
   assert.ok(high.length >= 2 && high.every(a => a.textContent.includes('高一 ·')), 'High school grade filters lessons without a term');
   assert.equal(lessonHits(results('七年级尿苷衍生物')).length, 0);

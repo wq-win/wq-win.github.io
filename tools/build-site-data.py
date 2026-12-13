@@ -651,6 +651,23 @@ def collect_items():
         items.append({"id": f"languages:{slug}", "series": "languages", "seriesLabel": "语言学习",
                       "slug": slug, "url": f"languages/{slug}.html", "title": title, "cardTitle": title,
                       "question": keywords, "excerpt": summary, "year": None, "era": "", "kind": "course", "token": ""})
+    courses = json.loads((ROOT / "languages/lessons.json").read_text(encoding="utf-8"))
+    for code, course in courses.items():
+        groups = json.loads((ROOT / f"languages/content/{code}.json").read_text(encoding="utf-8"))
+        for group, lessons in groups.items():
+            match = re.fullmatch(r"g([3-9]|1[012])([ab])", group)
+            if not match:
+                continue
+            grade, term = int(match[1]), match[2]
+            stage = "primary" if grade <= 6 else "junior" if grade <= 9 else "senior"
+            label = ("三四五六七八九"[grade-3] + "年级") if grade <= 9 else "高" + "一二三"[grade-10]
+            title = f"{course['name']}{label}{'上' if term == 'a' else '下'}册"
+            items.append({"id": f"languages:{code}:{group}", "series": "languages",
+                          "seriesLabel": "语言学习", "slug": f"{code}:{group}",
+                          "url": f"languages/{code}-{stage}.html#{group}", "title": title,
+                          "cardTitle": title, "question": " · ".join(lesson[1] for lesson in lessons),
+                          "excerpt": "", "year": None, "era": label, "kind": "course-term",
+                          "termKey": f"{course['name']}{group}", "token": ""})
     return items
 
 
@@ -658,7 +675,7 @@ def build_related(items):
     by_id = {item["id"]: item for item in items}
     groups = {}
     for item in items:
-        if item["kind"] in {"page", "lesson", "course", "tutorial"}:
+        if item["kind"] in {"page", "lesson", "course", "tutorial", "course-term"}:
             continue
         group = alias_group(item["token"])
         if not group:
@@ -690,7 +707,7 @@ def build_related(items):
 
     packed = {}
     for item in items:
-        if item["kind"] in {"page", "lesson", "course", "tutorial"}:
+        if item["kind"] in {"page", "lesson", "course", "tutorial", "course-term"}:
             continue
         entries = related.get(item["id"], [])
         entries.sort(key=lambda entry: 0 if entry["id"].split(":")[0] != item["series"] else 1)
@@ -721,7 +738,7 @@ def xml_escape(text: str) -> str:
 
 
 def write_sitemap(items):
-    urls = "\n".join(f"  <url><loc>{ORIGIN}/{item['url']}</loc></url>" for item in items)
+    urls = "\n".join(f"  <url><loc>{ORIGIN}/{item['url']}</loc></url>" for item in items if item["kind"] != "course-term")
     (ROOT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -775,6 +792,7 @@ def main():
             "year": item["year"],
             "era": item["era"],
             "kind": item["kind"],
+            **({"termKey": item["termKey"]} if "termKey" in item else {}),
         }
         for item in items
     ]
