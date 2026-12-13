@@ -56,6 +56,17 @@
         return { series, number };
     }
 
+    function languageTermKey(query) {
+        const match = /^(日语|德语|俄语)(?:学习)?(?:([1-9]|1[012]|[一二三四五六七八九])年级|高([一二三123]))([上下])(?:册|学期)?$/
+            .exec(query.replace(/\s/g, ''));
+        if (!match) return null;
+        const [, language, grade, high, term] = match;
+        const number = high
+            ? 9 + (Number(high) || '一二三'.indexOf(high) + 1)
+            : Number(grade) || '一二三四五六七八九'.indexOf(grade) + 1;
+        return language + 'g' + number + (term === '上' ? 'a' : 'b');
+    }
+
     function schoolQuery(query) {
         const match = /^(?:([3-9三四五六七八九])年级|(高[一二三]))\s*(?:([上下])(?:学期|册|(?=\s|$))\s*)?(.*)$/.exec(query);
         if (!match) return null;
@@ -182,11 +193,16 @@
         const preferred = preferredPath(normalizedQuery);
         const school = schoolQuery(normalizedQuery);
         const paper = numberedPaperQuery(normalizedQuery);
-        const ranked = paper
+        const termKey = languageTermKey(normalizedQuery);
+        const ranked = termKey
+            ? index.filter((item) => item.kind === 'course-term' && item.termKey === termKey)
+                .map((item) => ({ item }))
+            : paper
             ? index.filter((item) => item.kind === 'paper' && item.series === paper.series
                 && Number(/^(\d+)-/.exec(item.id.slice(paper.series.length + 1))?.[1]) === paper.number)
                 .map((item) => ({ item }))
             : index
+            .filter((item) => item.kind !== 'course-term')
             .map((item) => ({ item, score: scoreForQuery(item, normalizedQuery, school), promoted: preferred === item.url }))
             .filter((entry) => entry.promoted || entry.score >= 18)
             .sort((a, b) => Number(b.promoted) - Number(a.promoted) || b.score - a.score)
@@ -246,11 +262,14 @@
                 if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
                     event.ctrlKey || event.shiftKey || event.altKey) return;
                 const link = event.target.closest('.site-search-hit');
-                if (!link || link.hash !== roomFragment) return;
+                if (!link) return;
+                const term = /\/languages\/(?:ja|de|ru)-(?:primary|junior|senior)\.html$/.test(link.pathname)
+                    && /^#g(?:[3-9]|1[012])[ab]$/.test(link.hash);
+                if (link.hash !== roomFragment && !term) return;
                 const target = new URL(link.href);
                 const here = global.location;
                 if (target.origin !== here.origin || target.pathname !== here.pathname || target.search !== here.search) return;
-                const heading = document.getElementById(roomFragment.slice(1));
+                const heading = document.getElementById(link.hash.slice(1));
                 if (!heading) {
                     closeModal();
                     return;
