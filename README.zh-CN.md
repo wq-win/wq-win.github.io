@@ -5,7 +5,7 @@
 
 **wq-win** 的论文精读笔记、语言课程、算法交互演示与浏览器小游戏。
 
-[访问网站](https://wq-win.github.io/) · [演示与游戏](https://wq-win.github.io/game/) · [RSS 订阅](https://wq-win.github.io/rss.xml) · [反馈问题](https://github.com/wq-win/wq-win.github.io/issues)
+[访问网站](https://wq-win.github.io/) · [演示与游戏](https://wq-win.github.io/game/) · [生活动态](https://wq-win.github.io/life/) · [RSS 订阅](https://wq-win.github.io/rss.xml) · [反馈问题](https://github.com/wq-win/wq-win.github.io/issues)
 
 网站使用 HTML、CSS 和 JavaScript 构建，部署在 GitHub Pages。文章和游戏界面以中文为主；上方两个按钮用于切换 README 的中英文版本。
 
@@ -92,6 +92,7 @@ wq-win.github.io/
 ├── dahua-rl/                  # 五篇强化学习算法教程
 ├── game/                      # 小游戏与分类算法演示
 │   └── assets/paodekuai/       # 共享牌桌素材
+├── life/                      # 生活动态与照片时间线
 ├── css/                       # 网站与游戏样式
 ├── fonts/                     # 本地图标字体
 ├── js/                        # 网站脚本、渲染器与游戏引擎
@@ -124,12 +125,13 @@ python3 tools/build-site-data.py
 在仓库根目录使用 Node.js 运行：
 
 ```sh
+npm run test:games
 node tools/paodekuai-ui-test.js
 node tools/doudizhu-ui-test.js
 git diff --check
 ```
 
-这些测试不需要额外安装依赖，通过模拟 DOM 检查游戏逻辑与控制流程，不能替代真实浏览器中的布局、触控、图片加载及无障碍检查。详见[跑得快检查清单](tools/paodekuai-qa.md)与[斗地主残局检查清单](tools/doudizhu-qa.md)。
+先用 `npm ci` 安装依赖。全量游戏回归和上面的单项脚本都不能替代浏览器中的布局、触控和辅助操作检查。好友房还需在独立浏览器会话中实际建房、加入、出牌同步及刷新恢复。详见[跑得快检查清单](tools/paodekuai-qa.md)与[斗地主残局检查清单](tools/doudizhu-qa.md)。
 
 ### 阅读层检查
 
