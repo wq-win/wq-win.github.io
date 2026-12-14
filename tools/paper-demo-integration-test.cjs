@@ -21,3 +21,38 @@ for(const [cat,id,paper,searchid,count] of demos){
 }
 assert.equal(ctx.window.SITE.demos.filter(x=>x.cat).length,29,'29 paper demos');
 console.log('paper-demo integration: 4 pages, catalogs, article links, search, related maps, assets and 29 total PASS');
+
+// Execute the actual inline controller while controlling animation ticks.
+(async()=>{
+ const html=fs.readFileSync(path.join(root,'game/robot-learn/domain-rand.html'),'utf8');
+ const timers=[], labels=[];const status={textContent:''}, canvas={};
+ const inputs=Object.fromEntries(Object.entries({mass:3.4,wind:14,kp:1.2}).map(([id,value])=>
+   [id,{value,addEventListener(type,fn){this.input=fn;}}]));
+ const run={}, el={c:canvas,status,run,...inputs};
+ const ctx2={fillText:(v)=>labels.push(v),arc(){},fill(){},strokeRect(){},lineTo(){},moveTo(){},stroke(){},beginPath(){}};
+ const model={SeriesChrome:{mount(){}},window:{matchMedia:()=>({matches:false})},
+   document:{getElementById:id=>el[id]},
+   DemoKit:{setupCanvas:()=>({ctx:ctx2}),rangeValue:id=>inputs[id].value,
+     clamp:(v,a,b)=>Math.min(Math.max(v,a),b),drawPanel(){},roundRect(){},
+     strokeLabel(){},pointer:(canvas,event)=>event},
+   Math:Object.assign(Object.create(Math),{random:()=>0.5}),
+   setTimeout:fn=>timers.push(fn)};
+ vm.runInNewContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1],model);
+ const settle=async()=>{for(let n=0;timers.length;n++){assert(n<100);timers.shift()();await Promise.resolve();}};
+ assert.match(status.textContent,/正在/);
+ await settle();assert.match(status.textContent,/红终点距 142 · 绿终点距 87 · 这次绿线更靠近目标/);
+ for(const [id,v] of Object.entries({mass:6,wind:0,kp:2.4})){inputs[id].value=v;inputs[id].input();}
+ assert.match(status.textContent,/红终点距 11 · 绿终点距 117 · 这次红线更靠近目标/);
+ assert.ok(labels.at(-1).includes('红线更靠近目标'));
+
+ run.onclick();canvas.onclick({x:300,y:340});canvas.onclick({x:390,y:280});
+ assert.match(status.textContent,/正在/);
+ await settle();const latest=status.textContent;
+ run.onclick();await settle();assert.equal(status.textContent,latest,'latest tap is the one measured');
+ run.onclick();inputs.wind.value=22;inputs.wind.input();const slider=status.textContent, label=labels.at(-1);
+ await settle();assert.equal(status.textContent,slider,'old animation must not replace slider result');
+ assert.equal(labels.at(-1),label,'old animation must not redraw');
+ model.window.matchMedia=()=>({matches:true});
+ run.onclick();assert.equal(timers.length,0);assert.match(status.textContent,/红终点距/);
+ console.log('Domain randomization UI: both outcomes, latest of rapid taps, slider interruption and reduced motion passed.');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -5,7 +5,7 @@
 
 Paper-reading notes, language courses, interactive algorithm demos, and browser games by **wq-win**.
 
-[Visit the site](https://wq-win.github.io/) · [Demos & games](https://wq-win.github.io/game/) · [RSS](https://wq-win.github.io/rss.xml) · [Report an issue](https://github.com/wq-win/wq-win.github.io/issues)
+[Visit the site](https://wq-win.github.io/) · [Demos & games](https://wq-win.github.io/game/) · [Life timeline](https://wq-win.github.io/life/) · [RSS](https://wq-win.github.io/rss.xml) · [Report an issue](https://github.com/wq-win/wq-win.github.io/issues)
 
 The site is built with HTML, CSS, and JavaScript and hosted on GitHub Pages. Its articles and game interfaces are primarily in Chinese; the buttons above switch the README language.
 
@@ -92,6 +92,7 @@ wq-win.github.io/
 ├── dahua-rl/                  # Five-part reinforcement learning tutorial
 ├── game/                      # Games and grouped algorithm demos
 │   └── assets/paodekuai/       # Shared card-table artwork
+├── life/                      # Life updates and photo timeline
 ├── css/                       # Site and game styles
 ├── fonts/                     # Local icon fonts
 ├── js/                        # Site scripts, renderers, and game engines
@@ -124,12 +125,13 @@ Site identity and navigation are configured in `js/site-config.js`. Shared appea
 Run from the repository root with Node.js:
 
 ```sh
+npm run test:games
 node tools/paodekuai-ui-test.js
 node tools/doudizhu-ui-test.js
 git diff --check
 ```
 
-These dependency-free tests exercise game logic and controllers in a simulated DOM. They do not replace real-browser checks for layout, touch gestures, image loading, or accessibility. See the [Paodekuai checklist](tools/paodekuai-qa.md) and [Doudizhu checklist](tools/doudizhu-qa.md).
+Install dependencies with `npm ci`. The full game suite and the focused scripts above do not replace browser checks for layout, touch and accessibility. Test friend rooms in separate browser sessions by creating and joining a room, syncing a play, and reconnecting after refresh. See the [Paodekuai checklist](tools/paodekuai-qa.md) and [Doudizhu checklist](tools/doudizhu-qa.md).
 
 ### Reading-layer checks
 

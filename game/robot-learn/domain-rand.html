@@ -16,13 +16,13 @@
     <main class="container mx-auto px-4 py-10 max-w-5xl">
         <p class="text-sm text-gray-500 mb-3"><a href="../index.html" class="text-primary">演示</a> / <a href="index.html" class="text-primary">机器人学习</a> / 域随机化</p>
         <h1 class="text-3xl font-bold mb-3">域随机化</h1>
-        <p class="text-gray-600 mb-4">打开就会飞。红点只用质量=1 时的增益，质量变大后同样时间内还在半路；绿点把多种质量上的增益平均起来，能更靠近目标。点画布改终点。</p>
+        <p class="text-gray-600 mb-4">红线使用固定增益，绿线使用随机抽取的增益倍率的均值。两条线走完同样时长，比较各自离目标还有多远。点画布换目标；改质量、风力或 Kp 看结论是否会反过来。此处只演示参数敏感性，不是论文中的训练过程。</p>
         <div class="demo-toolbar">
             <button id="run" class="bg-primary text-white">再跑一次</button>
             <label>质量 <input id="mass" type="range" min="28" max="60" value="34" data-scale="0.1" data-digits="1"></label>
             <label>风力 <input id="wind" type="range" min="0" max="30" value="14"></label>
             <label>Kp <input id="kp" type="range" min="8" max="30" value="12" data-scale="0.1" data-digits="1"></label>
-            <span id="status" class="text-sm text-gray-500"></span>
+            <span id="status" role="status" class="text-sm text-gray-500"></span>
         </div>
         <canvas id="c" class="demo-canvas"></canvas>
         <p class="text-sm mt-4"><a class="text-primary" href="../../robot-learn/018-domain-randomization.html">对照精读：Domain Randomization</a></p>
@@ -37,7 +37,7 @@
         const start = { x: 110, y: 380, vx: 0, vy: 0 };
         let goal = { x: 680, y: 130 };
         const dt = 0.05, kd = 2.2;
-        let scaleBC = 1, scaleDR = 1.5, bcPath = [], drPath = [], test = { mass: 3.4, wind: 14 }, playing = false;
+        let scaleBC = 1, scaleDR = 1.5, bcPath = [], drPath = [], test = { mass: 3.4, wind: 14 }, generation = 0;
         function control(s, scale) {
             const kp = DemoKit.rangeValue('kp');
             return [
@@ -69,7 +69,7 @@
             const p = path[path.length - 1];
             return Math.hypot(p.x - goal.x, p.y - goal.y);
         }
-        function draw(cut) {
+        function draw(cut, caption) {
             const n = cut == null ? 9999 : cut;
             const bc = bcPath.slice(0, n);
             const dr = drPath.slice(0, n);
@@ -100,38 +100,52 @@
                 ctx.fillStyle = '#ef4444';
                 ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
                 ctx.font = '14px ui-sans-serif';
-                DemoKit.strokeLabel(ctx, '红：单环境', p.x - 78, p.y + 22);
+                DemoKit.strokeLabel(ctx, '红：固定增益', p.x - 78, p.y + 22);
             }
             if (dr.length) {
                 const p = dr[dr.length - 1];
                 ctx.fillStyle = '#4ade80';
                 ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
                 ctx.font = '14px ui-sans-serif';
-                DemoKit.strokeLabel(ctx, '绿：域随机化', p.x + 14, p.y - 12);
+                DemoKit.strokeLabel(ctx, '绿：平均增益', p.x + 14, p.y - 12);
             }
             ctx.fillStyle = '#38bdf8';
             ctx.beginPath(); ctx.arc(start.x, start.y, 7, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#e2e8f0';
             ctx.font = '13px ui-sans-serif';
-            ctx.fillText('质量 ' + test.mass.toFixed(2) + ' · 红线停得更远，绿线更靠近目标', 24, 28);
+            ctx.fillText('质量 ' + test.mass.toFixed(2) + ' · ' + caption, 24, 28);
+        }
+        const status = document.getElementById('status');
+        function refreshPaths() {
+            test = { mass: DemoKit.rangeValue('mass'), wind: DemoKit.rangeValue('wind') };
+            bcPath = rollout(scaleBC, test.mass, test.wind);
+            drPath = rollout(scaleDR, test.mass, test.wind);
+        }
+        function finish() {
+            const red = dist(bcPath).toFixed(0), green = dist(drPath).toFixed(0);
+            const caption = red === green ? '显示距离相同'
+                : Number(red) < Number(green) ? '这次红线更靠近目标' : '这次绿线更靠近目标';
+            draw(undefined, caption);
+            status.textContent = '红终点距 ' + red + ' · 绿终点距 ' + green + ' · ' + caption;
         }
         async function run() {
-            if (playing) return;
-            playing = true;
+            const own = ++generation;
             scaleBC = 1;
             let sum = 0;
             for (let i = 0; i < 24; i += 1) sum += 1.15 + Math.random() * 1.2;
             scaleDR = sum / 24;
-            test = { mass: DemoKit.rangeValue('mass'), wind: DemoKit.rangeValue('wind') };
-            bcPath = rollout(scaleBC, test.mass, test.wind);
-            drPath = rollout(scaleDR, test.mass, test.wind);
-            for (let i = 1; i <= bcPath.length; i += 2) {
-                draw(i);
-                await new Promise((r) => setTimeout(r, 16));
+            refreshPaths();
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                finish();
+                return;
             }
-            draw();
-            playing = false;
-            document.getElementById('status').textContent = '红终点距 ' + dist(bcPath).toFixed(0) + ' · 绿终点距 ' + dist(drPath).toFixed(0);
+            status.textContent = '正在比较两条轨迹…';
+            for (let i = 1; i <= bcPath.length; i += 2) {
+                draw(i, '正在比较两条轨迹');
+                await new Promise((r) => setTimeout(r, 16));
+                if (own !== generation) return;
+            }
+            finish();
         }
         document.getElementById('run').onclick = run;
         document.getElementById('c').onclick = (event) => {
@@ -142,12 +156,9 @@
         };
         ['mass', 'wind', 'kp'].forEach((id) => {
             document.getElementById(id).addEventListener('input', () => {
-                if (playing) return;
-                test = { mass: DemoKit.rangeValue('mass'), wind: DemoKit.rangeValue('wind') };
-                bcPath = rollout(1, test.mass, test.wind);
-                drPath = rollout(scaleDR, test.mass, test.wind);
-                draw();
-                document.getElementById('status').textContent = '红终点距 ' + dist(bcPath).toFixed(0) + ' · 绿终点距 ' + dist(drPath).toFixed(0);
+                generation += 1;
+                refreshPaths();
+                finish();
             });
         });
         run();
