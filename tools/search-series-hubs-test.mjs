@@ -24,6 +24,8 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
   input.value = 'PPO'; input.dispatchEvent(new w.Event('input'));
   assert.ok([...d.querySelectorAll('.site-search-hit')].some(a => a.href.endsWith('/rl/27-ppo.html')));
   for (const [name, url] of [
+    ['贪吃蛇', '/game/snake-arena.html'],
+    ['蛇蛇糖果场', '/game/snake-arena.html'],
     ['牧场叠叠消', '/game/sheep-triple.html'],
     ['今天吃什么', '/game/life/food.html'],
     ['强化学习演示', '/game/rl/index.html'],

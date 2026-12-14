@@ -451,6 +451,8 @@ STATIC_PAGES = [
 # Public lobby destinations that are not already registered above. Keep this list
 # explicit so fixtures and unlisted game files never enter search or the sitemap.
 LOBBY_PAGES = [
+    ("snake-arena", "snake-arena.html", "蛇蛇糖果场 · 竞技贪吃蛇", "游戏小筑",
+     "贪吃蛇 蛇蛇 糖果场 无尽 限时 团战 摇杆", "吃糖变长，冲刺截住对手。手机摇杆操作，三种单机 AI 模式。"),
     ("sheep-triple", "sheep-triple.html", "牧场叠叠消", "游戏小筑",
      "三消 层叠卡牌", "在七格卡槽中凑齐三张同类卡牌，挑战五关随机牌局。"),
     ("water-sort", "water-sort.html", "倒水分色", "游戏小筑",
