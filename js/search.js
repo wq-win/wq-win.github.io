@@ -12,7 +12,18 @@
     const roomQueries = new Set(['南昌麻将', '好友开房', '好友联机', '开房间', '房间号',
         '跑得快联机', '在线跑得快', '跑得快房间', '南昌麻将联机',
         '房间码', '六位房间码', '六位房间号', '6位房间号', '好友牌桌', '加入房间', '跑得快开房', '南昌麻将开房',
-        '6位房间码', '输入房间码', '跑得快好友开房', '跑得快房间码', '南昌麻将房间码', '开房间的模式', '手机开房']);
+        '6位房间码', '输入房间码', '跑得快好友开房', '跑得快房间码', '南昌麻将房间码', '开房间的模式', '手机开房',
+        '跑得快怎么和好友玩', '手机版跑得快联机', '怎么加入跑得快房间',
+        '好友联机南昌麻将', '南昌麻将好友联机', '好友联机跑得快']);
+    const englishStages = { 小学: 'primary', 初中: 'junior', 高中: 'senior', 大学: 'college' };
+
+    function englishStageResult(query) {
+        const match = /^(?:(小学|初中|高中|大学)英语|英语(小学|初中|高中|大学))$/.exec(query.replace(/\s/g, ''));
+        if (!match) return null;
+        const label = match[1] || match[2], stage = englishStages[label];
+        return { url: 'english/index.html?stage=' + stage + '#stage-' + stage,
+            cardTitle: label + '英语课程', seriesLabel: '英语学习', question: '打开课程目录，按学段选课' };
+    }
 
     function foldWidth(text) {
         return text.replace(/[\uFF01-\uFF5E\u3000]/g, (char) =>
@@ -207,6 +218,11 @@
             .filter((entry) => entry.promoted || entry.score >= 18)
             .sort((a, b) => Number(b.promoted) - Number(a.promoted) || b.score - a.score)
             .slice(0, 20);
+        const stage = englishStageResult(normalizedQuery);
+        if (stage) {
+            ranked.unshift({ item: stage });
+            ranked.length = Math.min(ranked.length, 20);
+        }
         if (!ranked.length) {
             box.innerHTML = '<p class="text-gray-500 py-6 text-center">没有匹配。可以试试 PPO、注意力、A*、DMP。</p>';
             return;

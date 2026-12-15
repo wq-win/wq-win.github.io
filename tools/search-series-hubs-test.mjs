@@ -113,7 +113,16 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
   const roomQueries = ['南昌麻将', '好友开房', '好友联机', '开房间', '房间号', '跑得快联机', '在线跑得快', '跑得快房间', '南昌麻将联机',
     '房间码', '六位房间码', '六位房间号', '6位房间号', '６位 房间号', '好友牌桌', '加入房间', '跑得快 联机', '跑得快 开房', '南昌麻将 开房',
     '6位房间码', '６位 房间码', '输入房间码', '跑得快好友开房', '跑得快房间码', '南昌麻将房间码？',
-    '开房间的模式', '手机开房', '怎么加入房间？', '如何开房间', '跑得快怎么开房', '南昌麻将如何开房?'];
+    '开房间的模式', '手机开房', '怎么加入房间？', '如何开房间', '跑得快怎么开房', '南昌麻将如何开房?', '跑得快怎么和好友玩', '手机版跑得快联机', '怎么加入 跑得快房间？',
+    '好友联机南昌麻将', '南昌麻将好友联机', '好友联机跑得快'];
+  for (const [label, stage] of [['小学','primary'], ['初中','junior'], ['高中','senior'], ['大学','college']]) {
+    for (const q of [label + '英语', '英语 ' + label]) {
+      const hit = results(q)[0];
+      assert.equal(hit.pathname + hit.search + hit.hash, '/english/index.html?stage=' + stage + '#stage-' + stage, q);
+    }
+  }
+  assert.ok(results('小学英语').some(a => a.pathname === '/english/primary-guide.html'));
+  assert.ok(!results('大学英语四级').some(a => a.search.includes('stage=')));
   const modal = d.getElementById('site-search-modal');
   const trigger = d.getElementById('site-search-button');
   const previous = d.getElementById('before-search');
