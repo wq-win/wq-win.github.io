@@ -42,3 +42,7 @@ for(const m of Object.keys(E.MODES))for(const seed of [10,37,102]){
  A.ok(g.food.length<=1200);
 }
 console.log('Snake arena: growth, costed boost, trails, body/wall rules, loot, AI stability, respawn and all result rules passed.');
+
+const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../game/snake-arena.html'),'utf8');
+A.equal([...page.matchAll(/data-mode="([^"]+)"/g)].map(m=>m[1]).join(','),'endless,timed,teams');
+A.match(page, /id="friend-room-entry"[^>]*href="https:\/\/mylog-card-rooms\.sweetring22\.chatgpt\.site\/game\/snake-room\.html"/);
