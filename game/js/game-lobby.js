@@ -3,6 +3,7 @@
   var tools = document.getElementById('lobby-tools');
   if (!tools) return;
   var games = {
+    'snake-arena.html': ['strategy','∞','竞技贪吃蛇'],
     'sheep-triple.html': ['relax','☘','层叠三消'], 'water-sort.html': ['relax','◒','轻点分色'],
     'sum-ten.html': ['relax','10','限时挑战'], 'tile-frontier.html': ['strategy','⚑','回合探索'],
     'hanzi-battle.html': ['strategy','林','合字布阵'], 'screws.html': ['relax','✚','拆解机关'],

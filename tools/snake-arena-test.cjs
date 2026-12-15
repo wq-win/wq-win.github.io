@@ -1,0 +1,44 @@
+'use strict';
+const A=require('node:assert/strict'),E=require('../game/js/snake-arena-engine');
+const random=seed=>()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+const step=(g,input,n)=>{for(let i=0;i<n;i++)E.tick(g,input)};
+const clean=(mode='endless')=>{const g=E.create(mode,random(10));for(const s of g.snakes.slice(1)){s.alive=false;s.respawnIn=999;s.best=0;}
+ g.food=[];const p=g.snakes[0];place(p,700,700);return [g,p];};
+function place(s,x,y,angle=0,size=40){
+ Object.assign(s,{x,y,angle,desired:angle,shield:0,mass:size,alive:true,think:999,boost:false,
+ body:Array.from({length:24},(_,i)=>({x:x-Math.cos(angle)*7*i,y:y-Math.sin(angle)*7*i}))});
+}
+A.equal(Object.keys(E.MODES).length,3);
+{
+ const [g,p]=clean();g.food.push({x:705,y:700,value:5,hue:0});
+ E.tick(g);A.equal(p.mass,45);A.equal(p.best,45);A.equal(g.events[0].type,'eat');
+ const x=p.x;step(g,{angle:.5,boost:true},27);A.ok(p.x>x+75&&p.y>713);A.ok(p.mass<45);
+ A.ok(g.food.some(p=>p.value===1),'boost leaves a small trail');
+ p.mass=24;E.tick(g,{boost:true});A.equal(p.boost,false);
+}
+{
+ const [g,p]=clean();const target=g.snakes[1];place(target,768,700,0,300);
+ E.tick(g,{angle:0});A.equal(g.ended,true);A.equal(g.result.reason,'out');A.equal(target.kos,1);A.ok(g.food.some(p=>p.loot));A.ok(!p.alive);
+ const elapsed=g.elapsed;E.tick(g);A.equal(g.elapsed,elapsed);
+}
+{
+ const [g,p]=clean('timed');place(p,E.W-1,700);E.tick(g);A.ok(!p.alive&&!g.ended);step(g,{},130);A.ok(p.alive&&p.shield>0);
+ g.snakes[1].best=120;p.best=112;g.elapsed=180-E.STEP;E.tick(g);
+ A.equal(g.result.reason,'time');A.equal(g.result.rank,2);A.equal(g.result.best,112);
+}
+{
+ const [g,p]=clean('teams'), ally=g.snakes[3], enemy=g.snakes[1];
+ place(ally,766,700,0,300);E.tick(g);A.ok(p.alive,'allies are passable');ally.alive=false;ally.respawnIn=999;
+ place(enemy,768,700,0,300);E.tick(g);A.ok(!p.alive);A.ok(g.scores[enemy.team]>=35);
+ g.scores[0]=1200;E.tick(g);A.equal(g.result.reason,'target');A.equal(g.result.winner,0);A.equal(g.result.rank,1);
+}
+{
+ const [g,p]=clean('teams');g.elapsed=240-E.STEP;g.scores=[77,92,77];E.tick(g);
+ A.equal(g.result.reason,'time');A.equal(g.result.rank,2);A.ok(g.result.tied);A.equal(g.result.winner,1);
+}
+for(const m of Object.keys(E.MODES))for(const seed of [10,37,102]){
+ const g=E.create(m,random(seed));for(let i=0;i<1500&&!g.ended;i++)E.tick(g,{angle:Math.sin(i*.003),boost:i%173<32});
+ A.ok(g.snakes.every(s=>Number.isFinite(s.x)&&Number.isFinite(s.mass)));
+ A.ok(g.food.length<=1200);
+}
+console.log('Snake arena: growth, costed boost, trails, body/wall rules, loot, AI stability, respawn and all result rules passed.');
