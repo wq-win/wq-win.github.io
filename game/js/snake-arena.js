@@ -171,7 +171,11 @@ function loop(ts){
    if(e.type==='eat'&&g.elapsed-lastTone>.10){tone(e.value>=5?770:550,.075);lastTone=g.elapsed;}
    else if(e.type==='out'&&e.id===0){tone(200,.28);if(!g.ended)toast('出局 · 即将复活',g.snakes[0].respawnIn);}
    else if(e.type==='out'&&e.by===0){tone(860,.17);toast('击倒 · '+g.snakes[e.id].name);}
-   else if(e.type==='respawn')toast('回到赛场 · 短暂保护',1.5);
+   else if(e.type==='respawn'&&e.id===0){
+    // A released touch direction belongs to the old life.
+    if(stickId===null)angle=null;
+    toast('回到赛场 · 短暂保护',1.5);
+   }
   }
  }
  if(g.elapsed>=hudAt||g.ended){stats();hudAt=g.elapsed+.14;}
