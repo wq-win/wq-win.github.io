@@ -47,6 +47,16 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
     input.dispatchEvent(new w.Event('input'));
     return [...d.querySelectorAll('.site-search-hit')];
   };
+  const snakeRoom = '/game/snake-arena.html#friend-room-entry';
+  for (const query of ['蛇蛇好友房', '蛇蛇糖果场好友房', '贪吃蛇好友房', '贪吃蛇联机', '好友 联机 贪吃蛇？', '蛇蛇糖果场联机']) {
+    const first = results(query)[0];
+    assert.equal(first && first.pathname + first.hash, snakeRoom, query + ' from ' + path);
+    assert.match(first.textContent, /2–4 人/);
+  }
+  assert.ok(read('game/snake-arena.html').includes('id="friend-room-entry"'));
+  for (const query of ['贪吃蛇', '蛇蛇糖果场', '贪吃蛇单机', '跑得快联机', '南昌麻将联机', '好友联机']) {
+    assert.ok(!results(query).some(a => a.pathname + a.hash === snakeRoom), query + ' does not redirect to Snake rooms');
+  }
   for (const [queries, url, term] of [
     [['七年级上册名词', '七年级 上册 名词', '７年级上学期名词', '七年级 上 名词'],
       '/english/junior-g7a-02.html', '七年级 · 上'],

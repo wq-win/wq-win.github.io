@@ -16,14 +16,14 @@
     <main class="container mx-auto px-4 py-10 max-w-5xl">
         <p class="text-sm text-gray-500 mb-3"><a href="../index.html" class="text-primary">演示</a> / <a href="index.html" class="text-primary">机器人经典</a> / 势场</p>
         <h1 class="text-3xl font-bold mb-3">人工势场</h1>
-        <p class="text-gray-600 mb-4">背景箭头是合力方向。U 形障碍会造成局部最小，机器人可能在凹处打转，而不是直线穿过去。点画布移动终点。</p>
+        <p class="text-gray-600 mb-4">背景箭头是吸引力与排斥力的合力方向。机器人每步只看当前位置的合力，可能在障碍前停住，也可能因为吸引和排斥接近平衡而停住；势场法不保证找到无碰撞路径。点画布可移动终点，例如把终点放在起点右侧的空地，对比两次结果。</p>
         <div class="demo-toolbar">
             <button id="run" class="bg-primary text-white">运动</button>
             <button id="reset" class="border">重置</button>
             <label>吸引 <input id="att" type="range" min="4" max="40" value="16" data-scale="0.1" data-digits="1"></label>
             <label>排斥 <input id="rep" type="range" min="5" max="60" value="22" data-scale="100"></label>
             <label>速度 <input id="speed" type="range" min="1" max="40" value="16"></label>
-            <span id="status" class="text-sm text-gray-500"></span>
+            <span id="status" role="status" class="text-sm text-gray-500"></span>
         </div>
         <canvas id="c" class="demo-canvas"></canvas>
         <p class="text-sm mt-4"><a class="text-primary" href="../../robot-classic/014-potential-field.html">对照精读：势场法</a></p>
@@ -36,7 +36,8 @@
         SeriesChrome.mount({ root: '../../', active: 'robot-classic' });
         const W = 900, H = 520, view = DemoKit.setupCanvas(document.getElementById('c'), W, H), ctx = view.ctx;
         const start = { x: 80, y: 260 };
-        let goal = { x: 820, y: 260 }, robot = { x: start.x, y: start.y }, trail = [], running = false;
+        let goal = { x: 820, y: 260 }, robot = { x: start.x, y: start.y }, trail = [], running = false, frame = null;
+        const robotRadius = 8, status = document.getElementById('status');
         const obs = [
             { x: 320, y: 160, r: 48 }, { x: 390, y: 250, r: 52 }, { x: 320, y: 340, r: 48 },
             { x: 560, y: 120, r: 40 }, { x: 620, y: 260, r: 44 }, { x: 560, y: 400, r: 40 }
@@ -70,29 +71,52 @@
             ctx.strokeStyle = 'rgba(74,222,128,0.5)'; ctx.lineWidth = 2; ctx.beginPath();
             trail.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
             ctx.fillStyle = '#86efac'; ctx.beginPath(); ctx.arc(goal.x, goal.y, 9, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(robot.x, robot.y, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(robot.x, robot.y, robotRadius, 0, Math.PI * 2); ctx.fill();
+        }
+        // Check the entire step, including the visible robot's radius.
+        function hitsObstacle(from, to) {
+            const dx = to.x - from.x, dy = to.y - from.y, span = dx * dx + dy * dy;
+            return obs.some((o) => {
+                const t = span ? DemoKit.clamp(((o.x - from.x) * dx + (o.y - from.y) * dy) / span, 0, 1) : 0;
+                return Math.hypot(from.x + t * dx - o.x, from.y + t * dy - o.y) <= o.r + robotRadius;
+            });
+        }
+        function atGoal(point) {
+            return Math.hypot(point.x - goal.x, point.y - goal.y) < 14 && !hitsObstacle(point, goal);
+        }
+        function stop(message) {
+            running = false;
+            if (frame !== null) cancelAnimationFrame(frame);
+            frame = null;
+            status.textContent = message;
         }
         function tick() {
+            frame = null;
             if (!running) return;
+            if (atGoal(robot)) { stop('到达终点'); return; }
             const f = field(robot.x, robot.y);
-            const len = Math.hypot(f.fx, f.fy) || 1;
+            if (Math.hypot(f.fx, f.fy) < 0.05) { stop('合力接近零，已停止'); return; }
             const cap = DemoKit.clamp(0.25 * DemoKit.rangeValue('speed'), 0.8, 7);
-            robot.x += DemoKit.clamp(f.fx, -cap, cap);
-            robot.y += DemoKit.clamp(f.fy, -cap, cap);
-            trail.push({ x: robot.x, y: robot.y });
+            const next = { x: robot.x + DemoKit.clamp(f.fx, -cap, cap), y: robot.y + DemoKit.clamp(f.fy, -cap, cap) };
+            if (hitsObstacle(robot, next)) { stop('撞到障碍，已停止'); return; }
+            robot = next;
+            trail.push({ ...robot });
             if (trail.length > 400) trail.shift();
-            if (Math.hypot(robot.x - goal.x, robot.y - goal.y) < 14) {
-                running = false;
-                document.getElementById('status').textContent = '到达终点';
-            } else if (len < 0.05) {
-                document.getElementById('status').textContent = '掉进局部最小';
-            }
             draw();
-            if (running) requestAnimationFrame(tick);
+            if (atGoal(robot)) stop('到达终点');
+            else frame = requestAnimationFrame(tick);
         }
-        document.getElementById('run').onclick = () => { if (!running) { running = true; tick(); } };
-        document.getElementById('reset').onclick = () => { running = false; robot = { x: start.x, y: start.y }; trail = []; document.getElementById('status').textContent = ''; draw(); };
-        document.getElementById('c').onclick = (event) => { goal = DemoKit.pointer(document.getElementById('c'), event, view); draw(); };
+        document.getElementById('run').onclick = () => {
+            if (!running) { status.textContent = ''; running = true; tick(); }
+        };
+        document.getElementById('reset').onclick = () => {
+            stop(''); robot = { ...start }; trail = []; draw();
+        };
+        document.getElementById('c').onclick = (event) => {
+            const target = DemoKit.pointer(document.getElementById('c'), event, view);
+            if (hitsObstacle(target, target)) { stop('终点不能放在障碍内或太靠近障碍'); return; }
+            goal = target; status.textContent = ''; draw();
+        };
         ['att', 'rep'].forEach((id) => document.getElementById(id).addEventListener('input', draw));
         draw();
     </script>

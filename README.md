@@ -54,7 +54,7 @@ The [demo hub](https://wq-win.github.io/game/) includes 29 algorithm demos:
 
 ### Browser games
 
-- [Sweet Serpents / 蛇蛇糖果场](https://wq-win.github.io/game/snake-arena.html): continuous steering, boosts and loot drops in endless, timed and three-team AI matches.
+- [Sweet Serpents / 蛇蛇糖果场](https://wq-win.github.io/game/snake-arena.html): continuous steering, boosts and loot drops in endless, timed and three-team AI matches. A separate [2–4-player friend room](https://wq-win.github.io/game/snake-arena.html#friend-room-entry) lets you host from your phone or join with a six-digit code.
 - [Snow Camp / 雪境营地](https://wq-win.github.io/game/snow-camp.html): an original single-player snow-town survival prototype. Assign eight residents, gather fuel and food, upgrade the camp, and survive five days. Local browser saves; no account or server needed.
 - [Mini Tower Defense / 迷你塔防](https://wq-win.github.io/game/tower-defense.html): defend a forest path through 20 increasingly difficult levels of six waves each with arrow, magic, and cannon towers. Build, upgrade, pause, or speed up the battle.
 - [Net / 接线谜题](https://wq-win.github.io/game/net.html): rotate wire tiles to connect the source and light the terminals. Twenty levels grow from 5×5 to 14×15 cells, with solvable generated boards, reset, hints, and keyboard controls.
