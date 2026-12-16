@@ -15,6 +15,7 @@
         '6位房间码', '输入房间码', '跑得快好友开房', '跑得快房间码', '南昌麻将房间码', '开房间的模式', '手机开房',
         '跑得快怎么和好友玩', '手机版跑得快联机', '怎么加入跑得快房间',
         '好友联机南昌麻将', '南昌麻将好友联机', '好友联机跑得快']);
+    const snakeRoomQueries = new Set(['蛇蛇好友房', '蛇蛇糖果场好友房', '贪吃蛇好友房', '贪吃蛇联机', '好友联机贪吃蛇', '蛇蛇糖果场联机']);
     const englishStages = { 小学: 'primary', 初中: 'junior', 高中: 'senior', 大学: 'college' };
 
     function englishStageResult(query) {
@@ -218,9 +219,12 @@
             .filter((entry) => entry.promoted || entry.score >= 18)
             .sort((a, b) => Number(b.promoted) - Number(a.promoted) || b.score - a.score)
             .slice(0, 20);
-        const stage = englishStageResult(normalizedQuery);
-        if (stage) {
-            ranked.unshift({ item: stage });
+        const shortcut = snakeRoomQueries.has(normalizedQuery.replace(/\s/g, '').replace(/\?$/, ''))
+            ? { url: 'game/snake-arena.html#friend-room-entry', cardTitle: '蛇蛇糖果场 · 好友房',
+                seriesLabel: '好友联机', question: '2–4 人同场，手机开房或输入六位房间号' }
+            : englishStageResult(normalizedQuery);
+        if (shortcut) {
+            ranked.unshift({ item: shortcut });
             ranked.length = Math.min(ranked.length, 20);
         }
         if (!ranked.length) {
