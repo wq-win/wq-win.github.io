@@ -176,5 +176,17 @@ async function resultPath(algorithm, expected) {
     nodes.hw.value='30';nodes.speed.value='40';await tick();
     assert.ok(frame[0].delay<firstDelay);
     await drain();assert.equal(nodes.status.textContent,baseline);
+    // A cheaper predecessor can change the drawn route after a weighted node was expanded.
+    nodes.reset.onclick();
+    assert.equal(model("maze.walls.has('2,3')"),true);
+    point(2,3);
+    nodes.hw.value='30';
+    await resultPath('astar',/^A\* 扩展 55 格 · 路径 32$/);
+    assert.equal(model("Object.values(paint).filter(v=>v==='path').length"),33);
+    await resultPath('dijkstra',/^Dijkstra.*路径 32$/);
+    assert.equal(model("Object.values(paint).filter(v=>v==='path').length"),33);
+    nodes.reset.onclick();
+    nodes.hw.value='10';
+    await resultPath('astar',/^A\*.*路径 36$/);
     console.log('Maze restore: 36 → 5 → 36, endpoints, mid-run edits for both algorithms, stale and overlapping callbacks, no-op clicks, fixed weight/live speed passed (modeled).');
 })().catch(e=>{console.error(e);process.exitCode=1;});
