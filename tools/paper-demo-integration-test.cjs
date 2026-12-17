@@ -56,3 +56,27 @@ console.log('paper-demo integration: 4 pages, catalogs, article links, search, r
  run.onclick();assert.equal(timers.length,0);assert.match(status.textContent,/红终点距/);
  console.log('Domain randomization UI: both outcomes, latest of rapid taps, slider interruption and reduced motion passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// The sampling counters and previous highlight belong to the current temperature only.
+{
+ const html=fs.readFileSync(path.join(root,'game/llm/softmax.html'),'utf8');
+ const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+ const elements={c:{},temp:{value:'2'},sample:{},status:{textContent:''}};
+ const canvas=new Proxy({},{get:(obj,key)=>obj[key]||(()=>{})});
+ const globals=vm.createContext({
+   document:{getElementById:id=>elements[id]},
+   SeriesChrome:{mount(){}},
+   DemoKit:{setupCanvas:()=>({ctx:canvas}), rangeValue:id=>Number(elements[id].value)/10, drawPanel(){}, roundRect(){}}
+ });
+ vm.runInContext(inline,globals);
+ elements.sample.onclick();elements.sample.onclick();
+ assert.equal(vm.runInContext('hist.reduce((a,b)=>a+b,0)',globals),2);
+ assert.ok(elements.status.textContent);
+ elements.temp.value='40';elements.temp.oninput();
+ assert.equal(vm.runInContext('hist.reduce((a,b)=>a+b,0)',globals),0);
+ assert.equal(vm.runInContext('last',globals),-1);
+ assert.equal(elements.status.textContent,'');
+ elements.sample.onclick();
+ assert.equal(vm.runInContext('hist.reduce((a,b)=>a+b,0)',globals),1);
+ console.log('Softmax: changing temperature clears samples and highlight (modeled).');
+}
