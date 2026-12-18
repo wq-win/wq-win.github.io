@@ -201,8 +201,11 @@ canvas.onpointerdown=e=>{if(phase==='playing'&&e.pointerType!=='mouse'&&stickId=
 const controls=new Set(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d',' ']);
 document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
- if(phase==='playing'&&k==='escape'){e.preventDefault();pause();return;}
- if(phase==='paused'&&k==='escape'){e.preventDefault();resume();return;}
+ if((phase==='playing'||phase==='paused')&&k==='escape'){
+  e.preventDefault();
+  if(!e.repeat){if(phase==='playing')pause();else resume();}
+  return;
+ }
  if((phase==='paused'||phase==='ended')&&k==='tab'){
   if(e.shiftKey&&document.activeElement===$('primary')){e.preventDefault();$('back').focus();}
   else if(!e.shiftKey&&document.activeElement===$('back')){e.preventDefault();$('primary').focus();}
@@ -217,3 +220,4 @@ menu.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>begin(b.dataset.mo
 $('pause').onclick=pause;$('primary').onclick=()=>phase==='paused'?resume():begin(mode);$('back').onclick=toMenu;
 setRecords();
 })();
+

@@ -46,3 +46,25 @@ console.log('Snake arena: growth, costed boost, trails, body/wall rules, loot, A
 const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'../game/snake-arena.html'),'utf8');
 A.equal([...page.matchAll(/data-mode="([^"]+)"/g)].map(m=>m[1]).join(','),'endless,timed,teams');
 A.match(page, /id="friend-room-entry"[^>]*href="https:\/\/mylog-card-rooms\.sweetring22\.chatgpt\.site\/game\/snake-room\.html"/);
+
+// Execute the production keydown handler with held-key events while paused.
+{
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const source=fs.readFileSync(path.join(__dirname,'../game/js/snake-arena.js'),'utf8');
+ const start=source.indexOf("document.addEventListener('keydown',");
+ const end=source.indexOf("document.addEventListener('keyup',",start);
+ A.ok(start>=0&&end>start,'keydown handler found');
+ let handler, prevented=0, transitions=[];
+ const env=vm.createContext({phase:'playing',controls:new Set(),
+  document:{addEventListener:(name,fn)=>{ A.equal(name,'keydown');handler=fn; }},
+  pause:()=>{env.phase='paused';transitions.push('pause');},
+  resume:()=>{env.phase='playing';transitions.push('resume');}});
+ vm.runInContext(source.slice(start,end),env);
+ const esc=repeat=>handler({key:'Escape',repeat,preventDefault(){prevented++;}});
+ esc(false);for(let i=0;i<10;i++)esc(true);
+ A.equal(env.phase,'paused');
+ A.deepEqual(transitions,['pause']);
+ esc(false);esc(true);A.equal(env.phase,'playing');A.deepEqual(transitions,['pause','resume']);A.equal(prevented,13);
+ env.phase='menu';esc(false);A.equal(prevented,13);
+ console.log('Snake arena: held Escape never toggles pause; fresh presses still toggle.');
+}
