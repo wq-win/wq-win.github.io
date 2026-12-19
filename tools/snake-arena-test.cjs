@@ -27,6 +27,17 @@ A.equal(Object.keys(E.MODES).length,3);
  A.equal(g.result.reason,'time');A.equal(g.result.rank,2);A.equal(g.result.best,112);
 }
 {
+ const [g,p]=clean('timed');
+ const rival=g.snakes[1], shorter=g.snakes[2];
+ Object.assign(p,{best:720,kos:2});
+ Object.assign(rival,{best:720,kos:3});
+ Object.assign(shorter,{best:719,kos:8});
+ A.deepEqual(E.rank(g,true).slice(0,3).map(s=>s.id),[1,0,2]);
+ g.elapsed=g.rules.time-E.STEP;E.tick(g);
+ A.equal(g.result.rank,2,'equal peak lengths are separated by knockouts');
+ A.equal(g.result.winner,1,'more knockouts win only when peak lengths are equal');
+}
+{
  const [g,p]=clean('teams'), ally=g.snakes[3], enemy=g.snakes[1];
  place(ally,766,700,0,300);E.tick(g);A.ok(p.alive,'allies are passable');ally.alive=false;ally.respawnIn=999;
  place(enemy,768,700,0,300);E.tick(g);A.ok(!p.alive);A.ok(g.scores[enemy.team]>=35);

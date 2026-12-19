@@ -134,7 +134,7 @@ function gameOver(){
  const reason=out?.cause==='wall'?'撞到边界了':out?.cause==='head'?'和另一条蛇撞头了':'蛇头碰到对手的身体';
  const title=mode==='endless'?(n?'新的最长纪录！':'本局结束'):mode==='timed'?'时间到！':r.rank===1?(r.tied?'薄荷队并列第一！':'薄荷队获胜！'):'团战结束';
  const summary=mode==='endless'?reason+'。'+(n?'最长纪录已更新。':'冲刺可以截住对手，也会让自己变短。'):
-   mode==='timed'?'按 3 分钟内的最高长度排名。':r.reason==='target'?'有队伍达到目标分数。':'按时间到时的队伍积分排名。';
+   mode==='timed'?'先比最高长度，相同再比击倒数。':r.reason==='target'?'有队伍达到目标分数。':'按时间到时的队伍积分排名。';
  display(title,summary,'再来一局',mode==='teams'?
   r.scores.map((x,i)=>[E.TEAMS[i].name,x]):[['最高长度',p.best],['击倒',p.kos],['峰值排名','第 '+r.rank+' 名']]);
 }
