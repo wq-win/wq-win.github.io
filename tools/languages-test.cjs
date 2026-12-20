@@ -40,9 +40,12 @@ const byStage = {
       assert(course.querySelector('#further a[href^="https://"]'));
       let track=5;
       const nativeExamples=new Set();
-      for(const [stage,groups] of Object.entries(byStage)){
+      const stages = Object.entries(byStage);
+      for(const [stageIndex,[stage,groups]] of stages.entries()){
+        const upcoming=stages[stageIndex+1];
         const file=slug+'-'+stage+'.html', stageDoc=checkPage(file);
         assert(course.querySelector('#stages a[href="'+file+'"]'));
+        assert(stageDoc.querySelector('main > p a[href="'+slug+'.html#stages"]'),file+' separate picker link');
         assert.deepEqual([...stageDoc.querySelectorAll('[data-group]')].map(el=>el.id),groups);
         for(const id of groups) {
           assert(course.querySelector('#grades a[href="'+file+'#'+id+'"]'));
@@ -50,6 +53,16 @@ const byStage = {
           const lessons=[...section.querySelectorAll('article.language-lesson')];
           assert.equal(lessons.length,2,id);
           assert.equal(map[id].length,2,id);
+          const nextGroup=groups[groups.indexOf(id)+1];
+          const nav = lesson => lesson.querySelector('.language-lesson-nav a:nth-child(2)');
+          assert.equal(nav(lessons[0]).getAttribute('href'),'#'+lessons[1].id, file+' '+id+' next lesson');
+          const lastHref=nextGroup?'#'+nextGroup:upcoming?slug+'-'+upcoming[0]+'.html#'+upcoming[1][0]:slug+'.html#stages';
+          assert.equal(nav(lessons[1]).getAttribute('href'),lastHref,file+' '+id+' next group or stage');
+          if(!nextGroup && upcoming){
+            const landing=make('languages/'+lastHref.split('#')[0]).getElementById(upcoming[1][0]);
+            assert(landing?.querySelector('article.language-lesson'),lastHref);
+            assert.match(nav(lessons[1]).textContent,/^下一学段：/);
+          }
           for(const [n,lesson] of lessons.entries()){
             const [slug,title,goal,notes,examples,exercises]=map[id][n];
             assert.equal(lesson.id,'lesson-'+slug);

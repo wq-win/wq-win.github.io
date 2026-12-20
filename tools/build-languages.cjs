@@ -67,12 +67,15 @@ for (const [code,c,map,count] of tracks) {
   const further = `<section id="further" class="course-callout"><h2>继续自学</h2><p>本页文字讲解、例句和练习为本站编写。发音、听力和系统训练请用外部课程：</p><p><a href="${esc(c.source[1])}">${esc(c.source[0])}</a></p><p><a href="index.html">返回语言学习</a></p></section>`;
   const toc = c.lessons.map(([id,title])=>`<li><a href="#${esc(id)}">${esc(title)}</a></li>`).join('');
   write(code,shell(c.name+'学习：小学到大学',c.intro,heading(breadcrumb,c.name+'学习',c.intro)+`<p class="course-callout">共 ${count} 课，含 5 节零基础准备课。 ${esc(note)}</p><section id="stages"><h2>按学段学</h2><ul class="language-grid">${stageLinks}</ul></section><section id="grades"><h2>直接选年级或大学模块</h2>${shortcuts}</section><section id="lesson-list"><h2>零基础准备 · 5 课</h2><nav aria-label="准备课目录" class="language-toc"><ol>${toc}</ol></nav>${articles(c,c.lessons,'','#lesson-list','<a href="'+route('primary')+'">去小学课程 →</a>')}</section>`+further));
-  for (const [key,label,groups,desc] of stages) {
+  for (const [stageIndex,[key,label,groups,desc]] of stages.entries()) {
+    const upcoming=stages[stageIndex+1];
     const groupLinks=groups.map(([id,group])=>`<li><a href="#${id}">${group}</a></li>`).join('');
     const units=groups.map(([id,group],i)=>{
       const lessons=map[id], prefix='lesson-';
       const listing=lessons.map(([slug,title])=>`<li><a href="#${prefix+esc(slug)}">${esc(title)}</a></li>`).join('');
-      const next=groups[i+1], nextHref=next?'#'+next[0]:code+'.html#stages', nextLabel=next?'下一组：'+next[1]:'返回全部学段';
+      const next=groups[i+1];
+      const nextHref=next?'#'+next[0]:upcoming?route(upcoming[0])+'#'+upcoming[2][0][0]:code+'.html#stages';
+      const nextLabel=next?'下一组：'+next[1]:upcoming?'下一学段：'+upcoming[1]:'返回全部学段';
       return `<section class="language-group" id="${id}" data-group="${id}"><h2>${group}</h2><ol class="language-jumps">${listing}</ol>${articles(c,lessons,prefix,'#'+id,'<a href="'+nextHref+'">'+nextLabel+' →</a>')}</section>`;
     }).join('\n');
     write(code+'-'+key,shell(c.name+'学习 · '+label,desc,heading(breadcrumb+' / <a href="'+code+'.html">'+c.name+'学习</a>',c.name+' · '+label,desc)+`<nav id="lesson-list" class="language-toc" aria-label="年级或模块目录"><h2>课程目录 · ${groups.length*2} 课</h2><ul class="language-jumps">${groupLinks}</ul></nav>${units}<p><a href="${code}.html#further">发音与进阶资料</a> · <a href="${code}.html#stages">返回全部学段</a></p>`));
