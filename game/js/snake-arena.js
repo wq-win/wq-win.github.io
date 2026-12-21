@@ -5,16 +5,21 @@ const canvas=$('arena'), ctx=canvas.getContext('2d'), menu=$('menu'), play=$('pl
 const colors=['#9a9aff','#84e6bc','#fec078','#ff92bd','#8bceff','#e1e78a','#ffa982','#ece9ff'];
 let g=null, phase='menu', mode='endless', size={w:0,h:0,d:1,z:1}, camera={x:0,y:0}, angle=null, stickId=null, boostId=null, frame=0, last=0, carry=0, hudAt=0, pointerAim=null, keys=new Set(), sound=false, ac=null, lastTone=0, alertUntil=0;
 const storage='mylog-sweet-serpents-v1';
-function read(){try{const x=JSON.parse(localStorage.getItem(storage));return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}catch{return {};}}
-const records=read();
+function read(){try{const x=JSON.parse(localStorage.getItem(storage));return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}catch{return null;}}
+let records=read()||{};
 function record(mode,score){
- if(!Number.isFinite(score)||score<=(Number(records[mode])||0))return false;
- records[mode]=score;
- try{localStorage.setItem(storage,JSON.stringify(records));}catch{}
- return true;
+ // Re-read on settlement: another tab may have recorded a higher score or
+ // played a different mode since this page opened.
+ const latest=read();
+ if(latest!==null)records=latest;
+ if(!Number.isFinite(score)||score<=(Number(records[mode])||0))return 'none';
+ if(latest===null)return 'unsaved';
+ const next={...latest,[mode]:score};
+ try{localStorage.setItem(storage,JSON.stringify(next));records=next;return 'saved';}catch{return 'unsaved';}
 }
 function setRecords(){
- for(const m of Object.keys(E.MODES))if(Number.isFinite(records[m])&&records[m]>0)$('rec-'+m).textContent=(m==='teams'?'最高队分 ':'最长 ') + records[m];
+ const defaults={endless:'开始挑战 →',timed:'开始竞速 →',teams:'加入薄荷队 →'};
+ for(const m of Object.keys(E.MODES))$('rec-'+m).textContent=Number.isFinite(records[m])&&records[m]>0?(m==='teams'?'最高队分 ':'最长 ')+records[m]:defaults[m];
 }
 function tone(hz,dur,vol=.035){
  if(!sound||!ac||ac.state!=='running')return;
@@ -132,10 +137,10 @@ function gameOver(){
  setRecords();$('announcer').hidden=true;
  const out=g.events.find(e=>e.type==='out'&&e.id===0);
  const reason=out?.cause==='wall'?'撞到边界了':out?.cause==='head'?'和另一条蛇撞头了':'蛇头碰到对手的身体';
- const title=mode==='endless'?(n?'新的最长纪录！':'本局结束'):mode==='timed'?'时间到！':r.rank===1?(r.tied?'薄荷队并列第一！':'薄荷队获胜！'):'团战结束';
- const summary=mode==='endless'?reason+'。'+(n?'最长纪录已更新。':'冲刺可以截住对手，也会让自己变短。'):
+ const title=mode==='endless'?(n==='saved'?'新的最长纪录！':'本局结束'):mode==='timed'?'时间到！':r.rank===1?(r.tied?'薄荷队并列第一！':'薄荷队获胜！'):'团战结束';
+ const summary=mode==='endless'?reason+'。'+(n==='saved'?'最长纪录已更新。':'冲刺可以截住对手，也会让自己变短。'):
    mode==='timed'?'先比最高长度，相同再比击倒数。':r.reason==='target'?'有队伍达到目标分数。':'按时间到时的队伍积分排名。';
- display(title,summary,'再来一局',mode==='teams'?
+ display(title,summary+(n==='unsaved'?' 本次成绩未能保存，请以本局结算为准。':''),'再来一局',mode==='teams'?
   r.scores.map((x,i)=>[E.TEAMS[i].name,x]):[['最高长度',p.best],['击倒',p.kos],['峰值排名','第 '+r.rank+' 名']]);
 }
 function pause(){

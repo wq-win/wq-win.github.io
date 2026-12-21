@@ -79,3 +79,29 @@ A.match(page, /id="friend-room-entry"[^>]*href="https:\/\/mylog-card-rooms\.swee
  env.phase='menu';esc(false);A.equal(prevented,13);
  console.log('Snake arena: held Escape never toggles pause; fresh presses still toggle.');
 }
+
+// Run the real persistence helper against storage shared by two isolated page
+// contexts. A stale round must never replace a newer record in any mode.
+{
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const source=fs.readFileSync(path.join(__dirname,'../game/js/snake-arena.js'),'utf8');
+ const start=source.indexOf("const storage='mylog-sweet-serpents-v1';"), end=source.indexOf('function tone(',start);
+ const key='mylog-sweet-serpents-v1';
+ let stored=JSON.stringify({endless:80}),readError=false,writeError=false;
+ const localStorage={getItem(k){A.equal(k,key);if(readError)throw Error('blocked');return stored;},setItem(k,v){A.equal(k,key);if(writeError)throw Error('quota');stored=v;}};
+ function tab(){const nodes={};const env=vm.createContext({localStorage,E:{MODES:{endless:{},timed:{},teams:{}}},$:id=>nodes[id]??=( {textContent:''})});
+  vm.runInContext(source.slice(start,end)+'\nglobalThis.api={record,setRecords};',env);return {api:env.api,nodes};}
+ const a=tab(),b=tab();
+ A.equal(a.api.record('endless',180),'saved');
+ A.equal(b.api.record('endless',120),'none');
+ A.equal(b.api.record('timed',240),'saved');
+ A.equal(a.api.record('teams',300),'saved');
+ A.deepEqual(JSON.parse(stored),{endless:180,timed:240,teams:300});
+ a.api.setRecords();A.equal(a.nodes['rec-timed'].textContent,'最长 240');
+ writeError=true;
+ A.equal(a.api.record('endless',400),'unsaved');A.equal(JSON.parse(stored).endless,180);
+ a.api.setRecords();A.equal(a.nodes['rec-endless'].textContent,'最长 180');
+ writeError=false;readError=true;A.equal(a.api.record('endless',500),'unsaved');A.equal(JSON.parse(stored).endless,180);
+ readError=false;
+ console.log('Snake arena: stale tabs preserve all modes; failed storage is not reported as saved.');
+}
