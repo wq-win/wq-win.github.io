@@ -54,6 +54,23 @@ class LifeTimelineTest(TestCase):
         self.assertIn('id="post-aaaaaaaaaa"', html)
         self.assertLess(html.index('id="post-cccccccccc"'), html.index('id="post-aaaaaaaaaa"'))
 
+    def test_text_only_post(self):
+        text_post = self.fixture("textonly01", "2025-05-27", "端午 <纪念>", count=0)
+        html = self.render([text_post])
+        self.assertIn('id="post-textonly01"', html)
+        self.assertIn("端午 &lt;纪念&gt;", html)
+        self.assertNotIn('class="life-photo"', html)
+        self.assertNotIn('class="life-gallery', html)
+        self.assertIn('href="#post-textonly01"', html)
+        self.assertFalse((self.feed / "images").exists())
+        # No empty cards, and mixing text/photos preserves date ordering.
+        with self.assertRaises(ValueError):
+            self.render([dict(text_post, caption="  ")])
+        picture = self.fixture("photofeed1", "2025-04-08")
+        mixed = self.render([picture, text_post])
+        self.assertLess(mixed.index('id="post-textonly01"'), mixed.index('id="post-photofeed1"'))
+        self.assertEqual(mixed.count('class="life-photo"'), 1)
+
     def test_rejects_draft_source_fields_and_assets(self):
         a = self.fixture("aaaaaaaaaa", "2026-11-30")
         with self.assertRaises(ValueError):
