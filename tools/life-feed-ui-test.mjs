@@ -3,19 +3,25 @@ import fs from 'node:fs';
 import { Window } from 'happy-dom';
 const read = name => fs.readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const site = 'https://example.test';
-const empty = read('life/index.html');
-const html = empty.replace('<section class="life-empty"><h2>还没有动态</h2><p>第一组照片会出现在这里。</p></section>', `
+const fixture = `
     <div class="life-gallery">
         <a class="life-photo" href="1.webp"><img alt="照片一"></a>
         <a class="life-photo" href="2.webp"><img alt="照片二"></a>
         <a class="life-photo" href="3.webp"><img alt="照片三"></a>
     </div>
-    <div class="life-gallery"><a class="life-photo" href="4.webp"><img alt="照片四"></a></div>`);
+    <div class="life-gallery"><a class="life-photo" href="4.webp"><img alt="照片四"></a></div>`;
 const w = new Window({ url: site + '/life/', settings: {
     disableJavaScriptFileLoading: true, disableCSSFileLoading: true, disableJavaScriptEvaluation: true
 }});
 const d = w.document;
-d.write(html);
+d.write(read('life/index.html'));
+// Isolate the gallery fixture from the real timeline, which may already contain posts.
+const main = d.querySelector('main.life-wrap');
+assert.ok(main);
+for (const child of [...main.children]) {
+    if (!child.matches('header.life-intro')) child.remove();
+}
+main.insertAdjacentHTML('beforeend', fixture);
 const id = name => d.getElementById(name);
 const dialog = id('life-viewer');
 // Deterministic DOM event model, not layout or browser modality QA.
