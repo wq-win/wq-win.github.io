@@ -83,8 +83,10 @@ def validate(posts, feed):
         ids.add(pid)
         if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
             raise ValueError("Use YYYY-MM-DD for the life display date")
-        if not isinstance(caption, str) or len(caption) > 4000 or not isinstance(photos, list) or not 1 <= len(photos) <= 20:
+        if not isinstance(caption, str) or len(caption) > 4000 or not isinstance(photos, list) or not 0 <= len(photos) <= 20:
             raise ValueError("Invalid life caption or photo count")
+        if not photos and not caption.strip():
+            raise ValueError("A text-only life post needs a nonempty caption")
         for index, photo in enumerate(photos, 1):
             if not isinstance(photo, dict) or set(photo) != {"alt", "width", "height"}:
                 raise ValueError("Invalid life photo fields")
@@ -114,19 +116,21 @@ def render_card(post):
     pieces = [f'<article class="life-post" id="post-{pid}" aria-label="生活动态">']
     if caption.strip():
         pieces.append(f'<p class="life-caption">{caption}</p>')
-    pieces.append(f'<div class="{gallery_class}">')
-    for i, photo in enumerate(photos, 1):
-        thumb, full = (image_path(pid, i, size) for size in ("thumb", "full"))
-        alt = escape(photo["alt"], quote=True)
-        pieces.append(f'<a class="life-photo" href="{full}" aria-label="查看第 {i} 张：{alt}">'
-                      f'<img src="{thumb}" alt="{alt}" width="{photo["width"]}" height="{photo["height"]}" loading="lazy" decoding="async"></a>')
-    pieces.append(f'</div><a class="life-permalink" href="#post-{pid}" aria-label="此条动态的链接">动态链接</a></article>')
+    if photos:
+        pieces.append(f'<div class="{gallery_class}">')
+        for i, photo in enumerate(photos, 1):
+            thumb, full = (image_path(pid, i, size) for size in ("thumb", "full"))
+            alt = escape(photo["alt"], quote=True)
+            pieces.append(f'<a class="life-photo" href="{full}" aria-label="查看第 {i} 张：{alt}">'
+                          f'<img src="{thumb}" alt="{alt}" width="{photo["width"]}" height="{photo["height"]}" loading="lazy" decoding="async"></a>')
+        pieces.append('</div>')
+    pieces.append(f'<a class="life-permalink" href="#post-{pid}" aria-label="此条动态的链接">动态链接</a></article>')
     return "\n".join(pieces)
 
 
 def timeline(posts):
     if not posts:
-        return '<section class="life-empty"><h2>还没有动态</h2><p>第一组照片会出现在这里。</p></section>'
+        return '<section class="life-empty"><h2>还没有动态</h2><p>第一条照片或文字动态会出现在这里。</p></section>'
     # Registry list is append ordered. Reversing first makes same-day ties newest first,
     # without exposing the private source timestamp or changing post links on backdate.
     ordered = sorted(reversed(posts), key=lambda p: p["date"], reverse=True)

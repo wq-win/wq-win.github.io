@@ -93,7 +93,7 @@ wq-win.github.io/
 ├── dahua-rl/                  # Five-part reinforcement learning tutorial
 ├── game/                      # Games and grouped algorithm demos
 │   └── assets/paodekuai/       # Shared card-table artwork
-├── life/                      # Life updates and photo timeline
+├── life/                      # Life updates: text and photos by date
 ├── css/                       # Site and game styles
 ├── fonts/                     # Local icon fonts
 ├── js/                        # Site scripts, renderers, and game engines
