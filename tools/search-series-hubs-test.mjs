@@ -209,6 +209,51 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
   assert.ok(d.getElementById('site-search-modal').classList.contains('hidden'));
   await w.happyDOM.close();
 }
+// The foundation shortcuts link only to existing text lessons. Same-page
+// navigation closes the overlay and focuses the destination without changing other searches.
+for (const [language, page, anchor, aliases] of [
+  ['日语', 'ja', 'kana', ['日语平假名', '日语片假名', '日语　平假名']],
+  ['德语', 'de', 'sounds', ['德语字母发音', '德语发音', '德语 发音']],
+  ['俄语', 'ru', 'cyrillic', ['俄语西里尔字母', '俄语重音', '俄语　重音']],
+]) {
+  const target = '/languages/' + page + '.html#' + anchor;
+  assert.equal((read('languages/' + page + '.html').match(new RegExp('id="' + anchor + '"', 'g')) || []).length, 1);
+  for (const path of ['/', '/languages/' + page + '.html']) {
+    const w = new Window({url: 'https://mylog.test' + path});
+    const d = w.document;
+    d.write('<script src="/js/search.js"></script><button id="site-search-button">Search</button><div id="site-search-modal" class="hidden"><input id="site-search-input"><div id="site-search-results"></div></div><article id="' + anchor + '">Lesson</article>');
+    w.fetch = async () => ({ok:true,json:async()=>index});
+    w.eval(read('js/search.js'));
+    await w.SiteSearch.init(path === '/' ? './' : '../'); w.SiteSearch.bind();
+    const trigger = d.getElementById('site-search-button'), modal = d.getElementById('site-search-modal'), input = d.getElementById('site-search-input');
+    trigger.click();
+    function hits(query) {
+      input.value=query; input.dispatchEvent(new w.Event('input'));
+      return [...d.querySelectorAll('.site-search-hit')];
+    }
+    for (const q of aliases) {
+      const result = hits(q)[0];
+      assert.equal(result.pathname + result.hash, target, q);
+      assert.match(result.textContent, /文字课程/);
+    }
+    for (const q of [language, '发音', '英语音标', language + '发音软件']) {
+      assert.ok(!hits(q).some(a=>a.pathname+a.hash===target), q + ' is not the exact shortcut');
+    }
+    const first = hits(aliases[0])[0], article=d.getElementById(anchor);
+    if(path !== '/') {
+      const dispatch = (mods = {}) => first.firstElementChild.dispatchEvent(new w.MouseEvent('click',{button:0,bubbles:true,cancelable:true,...mods}));
+      d.addEventListener('click', event => { if(first.contains(event.target)) event.preventDefault(); });
+      for(const mods of [{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}]) {
+        dispatch(mods); assert.ok(!modal.classList.contains('hidden')); assert.ok(!article.hasAttribute('tabindex'));
+      }
+      dispatch();
+      assert.ok(modal.classList.contains('hidden')); assert.equal(d.activeElement,article);
+      assert.equal(article.getAttribute('tabindex'),'-1');
+      article.blur(); assert.ok(!article.hasAttribute('tabindex'));
+    }
+    await w.happyDOM.close();
+  }
+}
 // The same search surface distinguishes an unavailable index from genuine no matches.
 for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/?ref=search', '../'], ['/game/index.html?ref=search', '../']]) {
  for (const firstResponse of [
