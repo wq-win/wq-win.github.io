@@ -451,6 +451,8 @@ STATIC_PAGES = [
 # Public lobby destinations that are not already registered above. Keep this list
 # explicit so fixtures and unlisted game files never enter search or the sitemap.
 LOBBY_PAGES = [
+    ("pelvic-rhythm", "pelvic-rhythm.html", "提肛节拍 · 音乐试听", "游戏小筑",
+     "音乐 节拍 流行 古典 本地导入 提肛 谱面", "九首授权音乐的连续谱面试听，支持随机曲库和本地歌曲分析，不上传。"),
     ("snake-arena", "snake-arena.html", "蛇蛇糖果场 · 竞技贪吃蛇", "游戏小筑",
      "贪吃蛇 蛇蛇 糖果场 无尽 限时 团战 摇杆", "吃糖变长，冲刺截住对手。手机摇杆操作，三种单机 AI 模式。"),
     ("sheep-triple", "sheep-triple.html", "牧场叠叠消", "游戏小筑",
