@@ -26,6 +26,23 @@
             cardTitle: label + '英语课程', seriesLabel: '英语学习', question: '打开课程目录，按学段选课' };
     }
 
+    function languageFoundationResult(query) {
+        const intent = query.replace(/\s/g, '');
+        if (/^日语(?:平假名|片假名)$/.test(intent)) {
+            return { url: 'languages/ja.html#kana', cardTitle: '日语 · 平假名与片假名',
+                seriesLabel: '日语学习', question: '打开第 1 课：五元音、两套假名与长音基础（文字课程）' };
+        }
+        if (/^德语(?:字母发音|发音)$/.test(intent)) {
+            return { url: 'languages/de.html#sounds', cardTitle: '德语 · 字母和常见字母组合',
+                seriesLabel: '德语学习', question: '打开第 1 课：ei、ie、sch 等常见拼读组合（文字课程）' };
+        }
+        if (/^俄语(?:西里尔字母|重音)$/.test(intent)) {
+            return { url: 'languages/ru.html#cyrillic', cardTitle: '俄语 · 西里尔字母与重音',
+                seriesLabel: '俄语学习', question: '打开第 1 课：字母辨认与重音基础（文字课程）' };
+        }
+        return null;
+    }
+
     function foldWidth(text) {
         return text.replace(/[\uFF01-\uFF5E\u3000]/g, (char) =>
             char === '\u3000' ? ' ' : String.fromCharCode(char.charCodeAt(0) - 0xFEE0));
@@ -222,7 +239,7 @@
         const shortcut = snakeRoomQueries.has(normalizedQuery.replace(/\s/g, '').replace(/\?$/, ''))
             ? { url: 'game/snake-arena.html#friend-room-entry', cardTitle: '蛇蛇糖果场 · 好友房',
                 seriesLabel: '好友联机', question: '2–4 人同场，手机开房或输入六位房间号' }
-            : englishStageResult(normalizedQuery);
+            : englishStageResult(normalizedQuery) || languageFoundationResult(normalizedQuery);
         if (shortcut) {
             ranked.unshift({ item: shortcut });
             ranked.length = Math.min(ranked.length, 20);
@@ -285,7 +302,10 @@
                 if (!link) return;
                 const term = /\/languages\/(?:ja|de|ru)-(?:primary|junior|senior)\.html$/.test(link.pathname)
                     && /^#g(?:[3-9]|1[012])[ab]$/.test(link.hash);
-                if (link.hash !== roomFragment && !term) return;
+                const foundation = /\/languages\/ja\.html$/.test(link.pathname) && link.hash === '#kana'
+                    || /\/languages\/de\.html$/.test(link.pathname) && link.hash === '#sounds'
+                    || /\/languages\/ru\.html$/.test(link.pathname) && link.hash === '#cyrillic';
+                if (link.hash !== roomFragment && !term && !foundation) return;
                 const target = new URL(link.href);
                 const here = global.location;
                 if (target.origin !== here.origin || target.pathname !== here.pathname || target.search !== here.search) return;
