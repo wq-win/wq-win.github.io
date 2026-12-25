@@ -54,6 +54,7 @@ The [demo hub](https://wq-win.github.io/game/) includes 29 algorithm demos:
 
 ### Browser games
 
+- [Rhythm Preview / 提肛节拍](https://wq-win.github.io/game/pelvic-rhythm.html): 18 public-domain or CC0 recordings; continuous cue preview, shuffled library, and a separate 300-title annual pop reference catalog (2021–2026, metadata only) with local-only audio import. Preview only; charts await listening review.
 - [Sweet Serpents / 蛇蛇糖果场](https://wq-win.github.io/game/snake-arena.html): continuous steering, boosts and loot drops in endless, timed and three-team AI matches. A separate [2–4-player friend room](https://wq-win.github.io/game/snake-arena.html#friend-room-entry) lets you host from your phone or join with a six-digit code.
 - [Snow Camp / 雪境营地](https://wq-win.github.io/game/snow-camp.html): an original single-player snow-town survival prototype. Assign eight residents, gather fuel and food, upgrade the camp, and survive five days. Local browser saves; no account or server needed.
 - [Mini Tower Defense / 迷你塔防](https://wq-win.github.io/game/tower-defense.html): defend a forest path through 20 increasingly difficult levels of six waves each with arrow, magic, and cannon towers. Build, upgrade, pause, or speed up the battle.

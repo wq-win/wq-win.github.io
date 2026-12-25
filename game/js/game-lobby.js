@@ -3,6 +3,7 @@
   var tools = document.getElementById('lobby-tools');
   if (!tools) return;
   var games = {
+    'pelvic-rhythm.html': ['relax','♫','音乐试听'],
     'snake-arena.html': ['strategy','∞','竞技贪吃蛇'],
     'sheep-triple.html': ['relax','☘','层叠三消'], 'water-sort.html': ['relax','◒','轻点分色'],
     'sum-ten.html': ['relax','10','限时挑战'], 'tile-frontier.html': ['strategy','⚑','回合探索'],
