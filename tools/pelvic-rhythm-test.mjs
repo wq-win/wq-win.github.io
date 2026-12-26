@@ -60,3 +60,25 @@ assert.match(page,/id="hotSearch"/);assert.match(page,/id="hotYear"/);assert.mat
 assert.match(page,/不内置音频/);
 assert.match(script,/不上传、不保存/);
 console.log('Dual library: 300 distinct metadata-only titles, 50 each year, source provenance and separation from shuffle passed.');
+
+// Search the metadata-only catalog by combined title, artist and year, in either order.
+const normalizer=script.match(/^const normHot = .+;$/m)[0];
+const matcher=script.slice(script.indexOf('function hotMatches(){'),script.indexOf('function renderHot(){'));
+const query=(q,y='')=>vm.runInNewContext(normalizer+'\n'+matcher+'\nhotMatches().map(t=>[t.title,t.artist,t.year])',{
+  hotSongs:refs,hotYear:{value:y},hotSearch:{value:q}
+});
+for(const q of ['许嵩 素颜','素颜 许嵩','2025 素颜','许嵩　素颜']){
+ const found=query(q);assert.equal(found.length,1,q);assert.match(found[0][0],/^素颜/);
+}
+for(const [q,title] of [['许嵩 多余的解释','多余的解释'],['周杰伦 稻香','稻香'],['孙燕姿 遇见','遇见']]){
+ const found=query(q);assert.equal(found.length,1,q);assert.equal(found[0][0],title);
+}
+assert.equal(query('许嵩').length,3);
+assert.equal(query('素颜').length,1);
+assert.equal(query('Taylor Swift').length,7);
+assert.equal(query('不存在的测试查询').length,0);
+assert.equal(query('许嵩 素颜','2026').length,0);
+assert.equal(query('许嵩 素颜','2025').length,1);
+assert.equal(query('','2023').length,50);
+assert.equal(query('').length,300);
+console.log('Combined catalog search: title/artist order, year, whitespace, single-term and year filter passed.');
