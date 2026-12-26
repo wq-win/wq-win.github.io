@@ -54,7 +54,7 @@
 
 ### 浏览器小游戏
 
-- [提肛节拍 · 音乐试听](https://wq-win.github.io/game/pelvic-rhythm.html)：18 首公有领域或 CC0 古典及现代纯音乐；连续谱面随机播放，2021–2026 年 300 首年度热歌清单（仅歌曲信息），支持本地导入（不上传）。谱面尚待人工听审，仅供试听。
+- [提肛节拍 · 音乐试听](https://wq-win.github.io/game/pelvic-rhythm.html)：118 首公有领域或 CC0 音乐（新增100首独立流行、民谣及摇滚曲目，其中83首人声、22首有公开授权原文歌词）；连续谱面与音乐拍点、搜索点播及随机播放，2021–2026 年 300 首年度热歌清单（仅歌曲信息），支持本地导入（不上传）。谱面尚待人工听审，仅供试听。
 - [蛇蛇糖果场](https://wq-win.github.io/game/snake-arena.html)：手机摇杆自由转向，冲刺和掉落糖果。支持无尽、限时与三队团战，均为单机 AI。 另有 [2–4 人好友房](https://wq-win.github.io/game/snake-arena.html#friend-room-entry)，可用手机开房，朋友输入六位房间号即可加入。
 - [雪境营地](https://wq-win.github.io/game/snow-camp.html)：原创单机雪镇生存初版，分配八位居民采集、烹饪和建造，维持暖炉并挺过五日寒潮；支持浏览器本地续玩，无账号或后端。
 - [迷你塔防](https://wq-win.github.io/game/tower-defense.html)：建造、升级箭塔、魔法塔和炮塔，挑战 20 个难度递增的关卡，每关六波进攻，支持暂停与加速。
