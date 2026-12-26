@@ -5,9 +5,12 @@ import vm from 'node:vm';
 const page=readFileSync('game/pelvic-rhythm.html','utf8');
 const script=page.split('<script>')[1].split('</script>')[0];
 const catalog=JSON.parse(script.match(/^const catalog=(.+);$/m)[1]);
-assert.equal(catalog.length,18);
+assert.equal(catalog.length,118);
 assert.equal(catalog.filter(t=>t.category==='classical').length,6);
-assert.equal(catalog.filter(t=>t.category==='pop').length,12);
+assert.equal(catalog.filter(t=>t.vocal===true).length,83);
+assert.equal(catalog.filter(t=>t.lyrics?.verified===true).length,22);
+assert.equal(new Set(catalog.map(t=>t.recordingVersion)).size,118);
+assert.equal(catalog.filter(t=>t.category==='pop').length,112);
 const sha=b=>createHash('sha256').update(b).digest('hex');
 for(const t of catalog){
  assert.equal(t.reviewed,false);
@@ -36,10 +39,10 @@ const seen=[];
 for(let i=0;i<ids.length+1;i++){const t=b.random();seen.push(t.id);b.started(t)}
 ({valid:eligibleTracks(catalog).length, preview:previewTracks(catalog).length, seen})`);
 assert.equal(result.valid,0);
-assert.equal(result.preview,18);
-assert.equal(new Set(result.seen.slice(0,18)).size,18);
-assert.notEqual(result.seen[17],result.seen[18]);
-console.log('Rhythm preview: 18 verified asset hashes, unreviewed maps, shuffle and local privacy boundaries passed.');
+assert.equal(result.preview,118);
+assert.equal(new Set(result.seen.slice(0,catalog.length)).size,catalog.length);
+assert.notEqual(result.seen[catalog.length-1],result.seen[catalog.length]);
+console.log('Rhythm preview: 118 verified asset hashes, unreviewed maps, shuffle and local privacy boundaries passed.');
 
 const doc=JSON.parse(readFileSync('game/assets/pulse/hot-songs.json','utf8'));
 const refs=Array.isArray(doc)?doc:doc.tracks;
@@ -82,3 +85,18 @@ assert.equal(query('许嵩 素颜','2025').length,1);
 assert.equal(query('','2023').length,50);
 assert.equal(query('').length,300);
 console.log('Combined catalog search: title/artist order, year, whitespace, single-term and year filter passed.');
+
+// New recordings are real built-in media, never metadata-only entries.
+const sources=JSON.parse(readFileSync('game/assets/pulse/sources.json','utf8'));
+const modern=sources.filter(s=>s.id?.startsWith('fma-'));
+assert.equal(modern.length,100);
+for(const s of modern){
+ const song=catalog.find(t=>t.id===s.id);assert.ok(song, s.id);
+ assert.equal(song.recordingVersion,s.render_sha256);
+ assert.equal(song.vocal,s.vocal);
+ assert.equal(s.license_url,'https://creativecommons.org/publicdomain/zero/1.0/');
+ assert.equal(song.lyrics?.verified===true,s.lyrics_published);
+ if(song.lyrics){assert.equal(sha(Buffer.from(song.lyrics.lines.join('\n'))),s.lyrics_sha256);assert.equal(song.lyrics.source,s.lyrics_source);}
+}
+assert.ok(page.includes('id="trackSearch"'));
+console.log('Expansion: 100 exact CC0 source rows, 83 vocal recordings, 22 original lyric texts, verified playback media.');
