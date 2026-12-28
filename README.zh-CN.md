@@ -46,6 +46,8 @@
 ### 三维世界
 
 [三维世界](https://wq-win.github.io/world/)是独立栏目，首个[街区漫游](https://wq-win.github.io/world/neighborhood.html)为虚构 WebGL 原型，支持鸟瞰、步行、建筑选择、碰撞和范围扩展。小区 240 × 200 米（10 栋），扩展后 496 × 440 米（18 栋），保持米制坐标和原有建筑比例；不是任何实际地图。Three.js 随页面打包，保留 [MIT 许可证](world/THREE-LICENSE.txt)；[源代码和复现说明](tools/world-src/README.md)。
+[临川府三维街区 V5](https://wq-win.github.io/world/linchuan.html)基于开放地图建筑底面，固定米制坐标覆盖 1950 × 1500 米、775 个轮廓，支持天气、模拟车流与行人、原创背景音乐。楼高、外观、入口位置为示意，模型编号非实际楼号。[数据与许可](world/linchuan-data-license.txt)。
+
 
 ### 算法交互演示
 
