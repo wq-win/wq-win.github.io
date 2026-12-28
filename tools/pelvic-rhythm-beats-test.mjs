@@ -46,6 +46,42 @@ assert.equal(inspect('lyricLineAt(lyricsFor(trackFixture),2.5)'),'');
 assert.equal(inspect('lyricLineAt(lyricsFor(trackFixture),3.9)'),'two');
 assert.equal(inspect('lyricLineAt(lyricsFor(trackFixture),4)'),'');
 assert.equal(inspect('lyricsFor({...trackFixture,lyrics:{...trackFixture.lyrics,lines:[{start:1,end:4,text:"one"},{start:3,end:5,text:"two"}]}})'),null);
+// Partial timings never alter source lyric strings, use actual recording version,
+ // and fail closed to readable static lyrics when any interval/index is invalid.
+context.trackFixture={...fixture,lyrics:{...testLyrics,
+ timedVersion:fixture.recordingVersion,timingMethod:'asr-source-line-v1',
+ timedLines:[{start:1,end:2,line:0},{start:3,end:4,line:1},{start:5,end:6,line:0}],
+ timingCoverage:{matched:2,total:2,intervals:3}}};
+assert.equal(inspect('lyricsFor(trackFixture).partial'),true);
+assert.equal(inspect('lyricsFor(trackFixture).lines.join(" ")'),'fixture A fixture B');
+assert.equal(inspect('lyricLineAt(lyricsFor(trackFixture),1)'),'fixture A');
+assert.equal(inspect('lyricLineAt(lyricsFor(trackFixture),2)'),'');
+assert.equal(inspect('lyricLineAt(lyricsFor(trackFixture),3.5)'),'fixture B');
+assert.equal(inspect('lyricLineAt(lyricsFor(trackFixture),5.5)'),'fixture A');
+for(const bad of [
+ '{timedVersion:"wrong"}','{timingMethod:"unverified"}',
+ '{timedLines:[{start:1,end:2,line:8}]}',
+ '{timedLines:[{start:1,end:4,line:0},{start:3,end:5,line:1}]}',
+ '{timedLines:[{start:-1,end:2,line:0}]}',
+ '{timedLines:[{start:1,end:999999,line:0}]}',
+ '{timingCoverage:{matched:3,total:2,intervals:3}}'
+]){
+ const got=inspect('lyricsFor({...trackFixture,lyrics:{...trackFixture.lyrics,...'+bad+'}})');
+ assert.equal(got.timed,false);
+ assert.equal(got.lines.join(" "),'fixture A fixture B');
+}
+let timedTracks=0;
+for(const track of catalog.filter(t=>t.lyrics?.timedLines)){
+ context.trackFixture=track;const l=inspect('lyricsFor(trackFixture)');
+ assert.ok(l.timed&&l.partial,track.id);
+ assert.equal(l.lines.join("\n"),track.lyrics.lines.join("\n"));
+ for(const v of l.timedLines){assert.equal(v.text,l.lines[v.line]);assert.ok(v.end>v.start&&v.end<=track.duration);}
+ timedTracks++;
+}
+assert.ok(timedTracks>=1);
+assert.match(page,/部分自动同步/);
+assert.match(page,/暂未对齐/);
+assert.match(page,/id="liveLyrics"/);
 assert.match(page,/音乐拍点不是动作指令/);
 assert.match(page,/id="beats" aria-hidden="true"/);
 assert.match(page,/id="lyricsPanel"/);

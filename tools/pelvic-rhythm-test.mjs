@@ -5,12 +5,12 @@ import vm from 'node:vm';
 const page=readFileSync('game/pelvic-rhythm.html','utf8');
 const script=page.split('<script>')[1].split('</script>')[0];
 const catalog=JSON.parse(script.match(/^const catalog=(.+);$/m)[1]);
-assert.equal(catalog.length,118);
+assert.equal(catalog.length,159);
 assert.equal(catalog.filter(t=>t.category==='classical').length,6);
-assert.equal(catalog.filter(t=>t.vocal===true).length,83);
-assert.equal(catalog.filter(t=>t.lyrics?.verified===true).length,22);
-assert.equal(new Set(catalog.map(t=>t.recordingVersion)).size,118);
-assert.equal(catalog.filter(t=>t.category==='pop').length,112);
+assert.equal(catalog.filter(t=>t.vocal===true).length,124);
+assert.equal(catalog.filter(t=>t.lyrics?.verified===true).length,59);
+assert.equal(new Set(catalog.map(t=>t.recordingVersion)).size,159);
+assert.equal(catalog.filter(t=>t.category==='pop').length,153);
 const sha=b=>createHash('sha256').update(b).digest('hex');
 for(const t of catalog){
  assert.equal(t.reviewed,false);
@@ -39,10 +39,10 @@ const seen=[];
 for(let i=0;i<ids.length+1;i++){const t=b.random();seen.push(t.id);b.started(t)}
 ({valid:eligibleTracks(catalog).length, preview:previewTracks(catalog).length, seen})`);
 assert.equal(result.valid,0);
-assert.equal(result.preview,118);
+assert.equal(result.preview,159);
 assert.equal(new Set(result.seen.slice(0,catalog.length)).size,catalog.length);
 assert.notEqual(result.seen[catalog.length-1],result.seen[catalog.length]);
-console.log('Rhythm preview: 118 verified asset hashes, unreviewed maps, shuffle and local privacy boundaries passed.');
+console.log('Rhythm preview: 159 verified asset hashes, unreviewed maps, shuffle and local privacy boundaries passed.');
 
 const doc=JSON.parse(readFileSync('game/assets/pulse/hot-songs.json','utf8'));
 const refs=Array.isArray(doc)?doc:doc.tracks;
@@ -89,14 +89,22 @@ console.log('Combined catalog search: title/artist order, year, whitespace, sing
 // New recordings are real built-in media, never metadata-only entries.
 const sources=JSON.parse(readFileSync('game/assets/pulse/sources.json','utf8'));
 const modern=sources.filter(s=>s.id?.startsWith('fma-'));
-assert.equal(modern.length,100);
+assert.equal(modern.length,141);
 for(const s of modern){
  const song=catalog.find(t=>t.id===s.id);assert.ok(song, s.id);
  assert.equal(song.recordingVersion,s.render_sha256);
  assert.equal(song.vocal,s.vocal);
  assert.equal(s.license_url,'https://creativecommons.org/publicdomain/zero/1.0/');
  assert.equal(song.lyrics?.verified===true,s.lyrics_published);
- if(song.lyrics){assert.equal(sha(Buffer.from(song.lyrics.lines.join('\n'))),s.lyrics_sha256);assert.equal(song.lyrics.source,s.lyrics_source);}
+ if(song.lyrics){assert.equal(sha(Buffer.from(song.lyrics.lines.join('\n'))),s.lyrics_sha256);assert.equal(song.lyrics.source,s.lyrics_source);
+   if(song.lyrics.timedLines){
+     assert.equal(song.lyrics.timedVersion,s.render_sha256);
+     assert.equal(s.lyric_timing.recording_sha256,s.render_sha256);
+     assert.equal(s.lyric_timing.reviewed,false);
+     assert.match(s.lyric_timing.asr_sha256,/^[a-f0-9]{64}$/);
+     assert.equal(s.lyric_timing.intervals,song.lyrics.timedLines.length);
+   }else assert.ok(!s.lyric_timing);
+ }
 }
 assert.ok(page.includes('id="trackSearch"'));
-console.log('Expansion: 100 exact CC0 source rows, 83 vocal recordings, 22 original lyric texts, verified playback media.');
+console.log('Expansion: 141 exact CC0 source rows, 124 vocal recordings, 59 original lyric texts, verified playback media.');
