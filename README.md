@@ -46,6 +46,8 @@ English has an independent static build and tests: see [ENGLISH_BUILD.md](ENGLIS
 ### 3D world
 
 The [3D world hub](https://wq-win.github.io/world/) opens the [neighborhood walkthrough](https://wq-win.github.io/world/neighborhood.html), a fictional WebGL prototype with orbit and walking views, building selection, collision boundaries and a scale-preserving expansion from 240 × 200 m (10 buildings) to 496 × 440 m (18 buildings). The scenes are illustrative, not a real map. Uses bundled Three.js under its [MIT license](world/THREE-LICENSE.txt). See [the reproducible source](tools/world-src/README.md).
+The [Linchuan 3D walkthrough V5](https://wq-win.github.io/world/linchuan.html) uses public map footprints and a fixed metric coordinate frame, including 775 footprint shapes over 1,950 × 1,500 m, simulated pedestrians, traffic and original music. Heights, facade and entrances are illustrative; model numbers are not official building numbers. [Data and licenses](world/linchuan-data-license.txt).
+
 
 ### Interactive demos
 

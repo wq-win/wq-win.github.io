@@ -597,8 +597,9 @@ def collect_items():
             }
         )
     for slug, title, question, excerpt in [
-        ("index", "三维世界", "3D 三维数字沙盘 虚拟街区", "独立栏目：从虚构小区开始，以同一米制比例扩展街区。"),
+        ("index", "三维世界", "3D 三维数字沙盘 虚拟街区", "独立栏目：公开地图街区漫游与虚构原型，以同一米制比例扩展街区。"),
         ("neighborhood", "街区漫游 · 三维原型", "3D 小区漫游 建筑物 鸟瞰 步行 城市扩展", "虚构小区及扩展街道，可浏览建筑外立面、切换视角、步行和选择建筑。"),
+        ("linchuan", "临川府 · 三维街区漫游 V5", "抚州 临川 碧桂园 玺园 锦园 3D 小区 三维世界 步行 行人 音乐", "开放地图建筑底面，固定米制比例；775 个建筑轮廓、天气、模拟车辆和行人及原创背景音乐。"),
     ]:
         items.append({"id": f"world:{slug}", "series": "world", "seriesLabel": "三维世界",
                       "slug": slug, "url": f"world/{slug}.html", "title": title, "cardTitle": title,

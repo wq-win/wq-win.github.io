@@ -59,7 +59,7 @@ class WorldDiscoveryTests(unittest.TestCase):
         search = json.loads((ROOT / 'data/search-index.json').read_text())
         sitemap = [loc.text for loc in ET.parse(ROOT / 'sitemap.xml').findall('.//{*}loc')]
         related = builder.build_related(items)
-        for slug in ('index', 'neighborhood'):
+        for slug in ('index', 'neighborhood', 'linchuan'):
             url = f'world/{slug}.html'
             self.assertTrue((ROOT / url).is_file())
             found = [item for item in search if item['url'] == url]
@@ -70,6 +70,7 @@ class WorldDiscoveryTests(unittest.TestCase):
             self.assertNotIn(found[0]['id'], related)
         self.assertIn('href="world/index.html"', (ROOT / 'index.html').read_text())
         self.assertIn('href="neighborhood.html"', (ROOT / 'world/index.html').read_text())
+        self.assertIn('href="linchuan.html"', (ROOT / 'world/index.html').read_text())
         self.assertIn('href="index.html"', (ROOT / 'world/neighborhood.html').read_text())
         self.assertIn((ROOT / 'world/THREE-LICENSE.txt').read_text().strip(),
                       (ROOT / 'world/neighborhood.html').read_text())
