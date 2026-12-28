@@ -43,6 +43,10 @@ Jiangxi/PEP textbook alignment is provisional, not a verified unit-by-unit or wo
 
 English has an independent static build and tests: see [ENGLISH_BUILD.md](ENGLISH_BUILD.md). It does not change the existing paper audits or treat opening a lesson as mastery.
 
+### 3D world
+
+The [3D world hub](https://wq-win.github.io/world/) opens the [neighborhood walkthrough](https://wq-win.github.io/world/neighborhood.html), a fictional WebGL prototype with orbit and walking views, building selection, collision boundaries and a scale-preserving expansion from 240 × 200 m (10 buildings) to 496 × 440 m (18 buildings). The scenes are illustrative, not a real map. Uses bundled Three.js under its [MIT license](world/THREE-LICENSE.txt). See [the reproducible source](tools/world-src/README.md).
+
 ### Interactive demos
 
 The [demo hub](https://wq-win.github.io/game/) includes 29 algorithm demos:

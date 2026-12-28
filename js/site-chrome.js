@@ -490,7 +490,7 @@
                 <span class="mr-2"><i class="fa fa-code"></i></span>
                 <span>MyLog</span>
             </a>
-            <div class="hidden md:flex items-center space-x-3 lg:space-x-6">
+            <div class="hidden lg:flex items-center space-x-3 xl:space-x-6">
                 ${navLink(root + 'index.html', 'Home')}
                 ${dropdown('desktop-series-links', '系列', seriesItems, active)}
                 ${groupedDropdown('desktop-demo-links', '演示', groups.map((group) => ({
@@ -500,6 +500,7 @@
                 ${navLink(root + 'glossary.html', '名词表')}
                 ${navLink(root + 'map.html', '概念图')}
                 ${navLink(root + 'life/', '生活动态', active === 'life' ? 'text-primary font-medium' : '')}
+                ${navLink(root + 'world/index.html', '三维世界', active === 'world' ? 'text-primary font-medium' : '')}
                 ${navLink(root + 'index.html#contact', '联系')}
             </div>
             <div class="flex items-center gap-2">
@@ -549,7 +550,7 @@
                 <button id="theme-toggle" class="w-9 h-9 rounded-full border border-gray-200 text-gray-600 hover:text-primary hover:border-primary" title="切换深色模式" aria-label="切换深色模式">
                     <i class="fa fa-moon-o"></i>
                 </button>
-                <button id="mobile-menu-button" aria-label="打开菜单" aria-controls="mobile-menu" aria-expanded="false" class="md:hidden text-gray-700 focus:outline-none">
+                <button id="mobile-menu-button" aria-label="打开菜单" aria-controls="mobile-menu" aria-expanded="false" class="lg:hidden text-gray-700 focus:outline-none">
                     <i class="fa fa-bars text-xl"></i>
                 </button>
             </div>
@@ -564,6 +565,7 @@
             <div class="flex flex-col space-y-3">
                 <a href="${root}index.html" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">Home</a>
                 <a href="${root}life/" class="${active === 'life' ? 'text-primary' : 'text-gray-700 hover:text-primary'} font-medium py-2 border-b border-gray-100">生活动态</a>
+                <a href="${root}world/index.html" class="${active === 'world' ? 'text-primary' : 'text-gray-700 hover:text-primary'} font-medium py-2 border-b border-gray-100">三维世界</a>
                 ${SERIES.map((item) => `<a href="${root}${item.href}" class="${item.id === active ? 'text-primary' : 'text-gray-700 hover:text-primary'} font-medium py-2 border-b border-gray-100">${item.label}</a>`).join('')}
                 ${groups.map((group) => `<div class="pt-2 pb-1 text-xs text-gray-400">${group.heading}</div>` + group.items.map((item) => `<a href="${root}${item.href}" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">${item.label}</a>`).join('')).join('')}
                 <a href="${root}glossary.html" class="text-gray-700 hover:text-primary font-medium py-2 border-b border-gray-100">名词表</a>

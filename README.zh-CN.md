@@ -43,6 +43,10 @@
 
 独立静态构建与测试见 [ENGLISH_BUILD.md](ENGLISH_BUILD.md)，不改动既有论文审计，也不把打开课文当作知识掌握。
 
+### 三维世界
+
+[三维世界](https://wq-win.github.io/world/)是独立栏目，首个[街区漫游](https://wq-win.github.io/world/neighborhood.html)为虚构 WebGL 原型，支持鸟瞰、步行、建筑选择、碰撞和范围扩展。小区 240 × 200 米（10 栋），扩展后 496 × 440 米（18 栋），保持米制坐标和原有建筑比例；不是任何实际地图。Three.js 随页面打包，保留 [MIT 许可证](world/THREE-LICENSE.txt)；[源代码和复现说明](tools/world-src/README.md)。
+
 ### 算法交互演示
 
 [演示入口](https://wq-win.github.io/game/)目前包含 29 个算法演示：

@@ -53,6 +53,28 @@ class LobbyDiscoveryTests(unittest.TestCase):
                 self.assertNotIn(entry['id'], related)
 
 
+class WorldDiscoveryTests(unittest.TestCase):
+    def test_independent_world_pages(self):
+        items = builder.collect_items()
+        search = json.loads((ROOT / 'data/search-index.json').read_text())
+        sitemap = [loc.text for loc in ET.parse(ROOT / 'sitemap.xml').findall('.//{*}loc')]
+        related = builder.build_related(items)
+        for slug in ('index', 'neighborhood'):
+            url = f'world/{slug}.html'
+            self.assertTrue((ROOT / url).is_file())
+            found = [item for item in search if item['url'] == url]
+            self.assertEqual(len(found), 1)
+            self.assertEqual(found[0]['series'], 'world')
+            self.assertEqual(found[0]['kind'], 'page')
+            self.assertEqual(sitemap.count(builder.ORIGIN + '/' + url), 1)
+            self.assertNotIn(found[0]['id'], related)
+        self.assertIn('href="world/index.html"', (ROOT / 'index.html').read_text())
+        self.assertIn('href="neighborhood.html"', (ROOT / 'world/index.html').read_text())
+        self.assertIn('href="index.html"', (ROOT / 'world/neighborhood.html').read_text())
+        self.assertIn((ROOT / 'world/THREE-LICENSE.txt').read_text().strip(),
+                      (ROOT / 'world/neighborhood.html').read_text())
+
+
 class RelatedLabelTests(unittest.TestCase):
     def test_labels_reflect_each_destination(self):
         items = builder.collect_items()
