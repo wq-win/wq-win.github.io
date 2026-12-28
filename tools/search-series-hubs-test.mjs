@@ -105,6 +105,22 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
       assert.deepEqual(results(q).map(a => a.pathname + a.hash), [target], q);
     }
   }
+  // Exact directory shortcut: no personal post is indexed or returned as a shortcut.
+  for (const q of ['生活动态', '生活 动态', '　生活动态　']) {
+    const hit = results(q)[0];
+    assert.equal(hit?.pathname, '/life/', q + ' from ' + path);
+    assert.ok(hit.textContent.includes('生活动态'));
+  }
+  assert.ok(!results('生活动态照片').some(a => a.pathname === '/life/'), 'not a fuzzy shortcut');
+  // Accept school-term first as well as language first.
+  for (const [q,target] of [
+    ['七年级下册德语','/languages/de-junior.html#g7b'],
+    ['高三下学期俄语','/languages/ru-senior.html#g12b'],
+    ['三年级上册日语学习','/languages/ja-primary.html#g3a'],
+    ['７年级 下学期 德语','/languages/de-junior.html#g7b']
+  ]) {
+    assert.deepEqual(results(q).map(a => a.pathname + a.hash), [target], q);
+  }
   assert.equal(results('日语二年级上册').length, 0);
   assert.ok(!results('德语七年级下册说明').some(a => /^#g/.test(a.hash)));
   assert.equal(results('小学日语')[0]?.pathname, '/languages/ja-primary.html');
@@ -116,6 +132,15 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
       const [page, anchor] = term.url.split('#');
       assert.ok(read(page).includes('id="' + anchor + '"'), term.url);
       assert.equal(results(term.title)[0]?.pathname + results(term.title)[0]?.hash, '/' + term.url);
+      const key = /^(日语|德语|俄语)g(\d+)([ab])$/.exec(term.termKey);
+      assert.ok(key,term.termKey);
+      const [, lang, grade, half] = key;
+      const g=Number(grade), h=half==='a'?'上':'下';
+      const cn = g<=9 ? '一二三四五六七八九'[g-1]+'年级' : '高'+'一二三'[g-10];
+      for (const q of [cn+h+'册'+lang, grade+'年级 '+h+'学期 '+lang, cn+' '+h+' '+lang+'学习']) {
+        assert.deepEqual(results(q).map(a=>a.pathname+a.hash),['/'+term.url],q);
+      }
+
     }
   }
   const high = lessonHits(results('高一 定语从句'));
