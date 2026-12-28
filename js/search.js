@@ -86,6 +86,8 @@
     }
 
     function languageTermKey(query) {
+        const reverse = /^((?:[3-9]|1[012]|[三四五六七八九])年级|高[一二三123])([上下](?:册|学期)?)(日语|德语|俄语)(?:学习)?$/.exec(query.replace(/\s/g, ''));
+        if (reverse) query = reverse[3] + reverse[1] + reverse[2];
         const match = /^(日语|德语|俄语)(?:学习)?(?:([1-9]|1[012]|[一二三四五六七八九])年级|高([一二三123]))([上下])(?:册|学期)?$/
             .exec(query.replace(/\s/g, ''));
         if (!match) return null;
@@ -239,7 +241,9 @@
         const shortcut = snakeRoomQueries.has(normalizedQuery.replace(/\s/g, '').replace(/\?$/, ''))
             ? { url: 'game/snake-arena.html#friend-room-entry', cardTitle: '蛇蛇糖果场 · 好友房',
                 seriesLabel: '好友联机', question: '2–4 人同场，手机开房或输入六位房间号' }
-            : englishStageResult(normalizedQuery) || languageFoundationResult(normalizedQuery);
+            : englishStageResult(normalizedQuery) || languageFoundationResult(normalizedQuery) ||
+                (/^生活动态$/.test(normalizedQuery.replace(/\s/g, '')) ? { url: 'life/', cardTitle: '生活动态',
+                    seriesLabel: 'MyLog', question: '按日期浏览照片和文字记录' } : null);
         if (shortcut) {
             ranked.unshift({ item: shortcut });
             ranked.length = Math.min(ranked.length, 20);
