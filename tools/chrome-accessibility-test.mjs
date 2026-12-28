@@ -117,6 +117,7 @@ const config = fs.readFileSync(path.join(root, 'js/site-config.js'), 'utf8');
 for (const [pathname, pageRoot, active, configured] of [
     ['/index.html', '', '', true],
     ['/life/', '../', 'life', true],
+    ['/world/index.html', '../', 'world', true],
     ['/english/junior-g7a-02.html', '../', 'english', true],
     ['/game/net.html', '../', '', false],
 ]) {
@@ -135,6 +136,12 @@ for (const [pathname, pageRoot, active, configured] of [
     equal(links[0].href, 'https://example.test/index.html', 'Home retains first position');
     equal(links.indexOf(life), 1, 'Life immediately follows Home in the mobile drawer');
     equal(life.classList.contains('text-primary'), active === 'life', 'Life active styling retained');
+    const world = links.filter(link => link.href === 'https://example.test/world/index.html');
+    equal(world.length, 1, 'World has one mobile link');
+    equal(links.indexOf(world[0]), 2, 'World follows Life');
+    equal(world[0].classList.contains('text-primary'), active === 'world', 'World active styling retained');
+    equal(doc.querySelectorAll('header nav a[href$="world/index.html"]').length, 1, 'Desktop World navigation');
+
     const open = doc.getElementById('mobile-menu-button');
     open.click();
     equal(doc.activeElement, doc.getElementById('close-menu-button'), 'drawer still opens at top');

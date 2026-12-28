@@ -596,6 +596,13 @@ def collect_items():
                 "token": "",
             }
         )
+    for slug, title, question, excerpt in [
+        ("index", "三维世界", "3D 三维数字沙盘 虚拟街区", "独立栏目：从虚构小区开始，以同一米制比例扩展街区。"),
+        ("neighborhood", "街区漫游 · 三维原型", "3D 小区漫游 建筑物 鸟瞰 步行 城市扩展", "虚构小区及扩展街道，可浏览建筑外立面、切换视角、步行和选择建筑。"),
+    ]:
+        items.append({"id": f"world:{slug}", "series": "world", "seriesLabel": "三维世界",
+                      "slug": slug, "url": f"world/{slug}.html", "title": title, "cardTitle": title,
+                      "question": question, "excerpt": excerpt, "year": None, "era": "", "kind": "page", "token": ""})
     # The five Dahua tutorials preserve their own source and are not paper-audit nodes.
     dahua_catalog = ROOT / "dahua-rl/catalog.json"
     if dahua_catalog.exists():
