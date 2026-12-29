@@ -47,6 +47,11 @@ for (const [path, root] of [['/', './'], ['/rl/27-ppo.html', '../'], ['/game/', 
     input.dispatchEvent(new w.Event('input'));
     return [...d.querySelectorAll('.site-search-hit')];
   };
+  for (const query of ['碧桂园临川府', '抚州临川府', '玺园锦园', '小区三维漫游',
+    '碧桂园 临川府', '抚州 临川府', '玺园 锦园', '小区 三维漫游', '临川府']) {
+    assert.equal(results(query)[0]?.pathname, '/world/linchuan.html', query + ' from ' + path);
+  }
+  assert.equal(results('三维世界')[0]?.pathname, '/world/index.html', 'generic world section first from ' + path);
   const snakeRoom = '/game/snake-arena.html#friend-room-entry';
   for (const query of ['蛇蛇好友房', '蛇蛇糖果场好友房', '贪吃蛇好友房', '贪吃蛇联机', '好友 联机 贪吃蛇？', '蛇蛇糖果场联机']) {
     const first = results(query)[0];

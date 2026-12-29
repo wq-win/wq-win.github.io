@@ -76,10 +76,21 @@ const orbit={azimuth:.79,elevation:.63,distance:575,target:new THREE.Vector3(0,1
 const player={x:26,z:125,yaw:0,pitch:0};let walkSpeed=6,measureMode=false,measurePoints=[];let pointer=null,dragged=false;const keys=new Set();const directions={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d'};
 const map=$('map'),mapctx=map.getContext('2d');const ray=new THREE.Raycaster();
 function activeBuildings(){return buildings.filter(b=>scope==='street'||!b.outer)}
+// Preserve the south-side approach where possible. Never commit an invalid spawn.
+function findWalkSpawn(b,blocked){
+  for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0]]){
+    const span=dx?b.w:b.d;
+    for(let i=0;i<=40;i++){
+      const step=span/2+8+3*i,x=b.x+dx*step,z=b.z+dz*step;
+      if(!blocked(x,z))return {x,z};
+    }
+  }
+  return null;
+}
 function choose(b,focus=false){selected=b||null;highlight.visible=!!b;if(!b){$('detailName').textContent='选择一栋建筑';$('detailInfo').textContent='点击地图或列表查看尺寸';return}
  highlight.position.set(b.x,b.height/2,b.z);highlight.scale.set(b.w+.6,b.height+.6,b.d+.6);
  $('detailName').textContent=b.outer?displayName(b):'模型编号 '+displayName(b);$('detailInfo').textContent=`${b.kind} · 约 ${b.height.toFixed(1)}m
-${b.basis}\n底面东西/南北跨度 ${b.w} × ${b.d}m · ${b.area}m²`;if(focus){if(mode==='overview'){orbit.target.set(b.x,b.height*.35,b.z);orbit.distance=Math.max(100,b.height*2.2)}else{player.x=b.x;player.z=b.z+b.d/2+8;for(let i=0;i<40&&collision(player.x,player.z);i++)player.z+=3;player.yaw=0;player.pitch=.08}}
+${b.basis}\n底面东西/南北跨度 ${b.w} × ${b.d}m · ${b.area}m²`;if(focus){if(mode==='overview'){orbit.target.set(b.x,b.height*.35,b.z);orbit.distance=Math.max(100,b.height*2.2)}else{const spawn=findWalkSpawn(b,collision);if(spawn){player.x=spawn.x;player.z=spawn.z;player.yaw=Math.atan2(b.x-spawn.x,spawn.z-b.z);player.pitch=.08}else{modeSet('overview');orbit.target.set(b.x,b.height*.35,b.z);orbit.distance=Math.max(100,b.height*2.2);$('detailInfo').textContent+='\n附近没有可行走位置，已切换鸟瞰。'}}}
  document.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('active',el.dataset.id===b.id))}
 function populate(){const l=$('buildingList');l.replaceChildren(...activeBuildings().map(b=>{let x=document.createElement('button');x.dataset.id=b.id;x.textContent=(b.outer?'':'模型 ')+displayName(b)+' · 约'+b.height+'m';x.onclick=()=>choose(b,true);return x}));$('extent').textContent=scope==='estate'?`${data.boundaryMetrics.width.toFixed(1)} × ${data.boundaryMetrics.depth.toFixed(1)}m`:'1950 × 1500m';$('buildingCount').textContent=activeBuildings().length+' 个轮廓';if(selected&&selected.outer&&scope==='estate')choose(null)}
 function focusSite(st){if(st.group===outer&&scope!=='street')changeScope('street');modeSet('overview');choose(null);orbit.target.set(st.x,5,st.z);orbit.distance=st.category==='示意入口'?75:st.category==='产业园'?300:190;$('detailName').textContent=st.name;$('detailInfo').textContent=st.category+' · '+st.basis;}
