@@ -3,6 +3,7 @@ import data from './linchuan-data.js';
 import {installAtmosphere} from './atmosphere.js';
 import {installScenery} from './scenery.js';
 import {installPedestrians} from './pedestrians.js';
+import {installStreetDetails} from './street-details.js';
 const $=id=>document.getElementById(id);
 const renderer=new THREE.WebGLRenderer({canvas:$('world'),antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -13,7 +14,7 @@ const sun=new THREE.DirectionalLight(0xfff3d6,2.7);sun.position.set(-155,230,140
 const core=new THREE.Group(), outer=new THREE.Group();scene.add(core,outer);outer.visible=false;
 const materials={grass:new THREE.MeshStandardMaterial({color:0x91b476,roughness:1}),road:new THREE.MeshStandardMaterial({color:0x515960,roughness:1}),walk:new THREE.MeshStandardMaterial({color:0xc9c6bd,roughness:1}),roof:new THREE.MeshStandardMaterial({color:0x7c8a91,roughness:1}),glass:new THREE.MeshStandardMaterial({color:0x426679,roughness:.45}),line:new THREE.MeshBasicMaterial({color:0xf2e7c9}),wood:new THREE.MeshStandardMaterial({color:0x735940}),trunk:new THREE.MeshStandardMaterial({color:0x80634a}),leaf:new THREE.MeshStandardMaterial({color:0x78a158,roughness:1}),leaf2:new THREE.MeshStandardMaterial({color:0x497a4e,roughness:1})};
 const boxGeom=new THREE.BoxGeometry(1,1,1),treeGeom=new THREE.IcosahedronGeometry(1,1);
-const buildings=[],pickables=[];let selected=null,mode='overview',scope='estate';
+const buildings=[...data.buildings];const pickables=[];let selected=null,mode='overview',scope='estate';
 function box(group,x,y,z,w,h,d,mat,shadow=true){const a=new THREE.Mesh(boxGeom,mat);a.position.set(x,y,z);a.scale.set(w,h,d);a.castShadow=shadow;a.receiveShadow=true;group.add(a);return a}
 function slab(g,x,z,w,d,mat,e=.04){return box(g,x,e-.1,z,w,.20,d,mat,false)}
 function texCanvas(name,fn,w=256,h=256){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');fn(ctx,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
@@ -47,14 +48,13 @@ const fsMats=palettes.map((_,i)=>facadeMat(i,3.2,1));for(const m of fsMats){cons
 function buildReal(b){const g=b.outer?outer:core;let m=new THREE.Mesh(new THREE.ExtrudeGeometry(shapeOf(b.rings),{depth:b.height,bevelEnabled:false}),[materials.roof,fsMats[b.style]]);m.geometry.rotateX(-Math.PI/2);
 // ExtrudeGeometry's default UVs are world meters: remap to facade-width/floor-height tiles.
 const pos=m.geometry.attributes.position,uv=m.geometry.attributes.uv;
-for(const group of m.geometry.groups){if(group.materialIndex!==1)continue;for(let i=group.start;i<group.start+group.count;i+=6){const p0=new THREE.Vector3().fromBufferAttribute(pos,i),p1=new THREE.Vector3().fromBufferAttribute(pos,i+1),p2=new THREE.Vector3().fromBufferAttribute(pos,i+2);
-let v=[p0,p1,p2].find(p=>Math.hypot(p.x-p0.x,p.z-p0.z)>.001);
-if(!v) v=new THREE.Vector3().fromBufferAttribute(pos,i+3); const dx=v.x-p0.x,dz=v.z-p0.z,L=Math.hypot(dx,dz)||1;
-for(let k=i;k<Math.min(i+6,group.start+group.count);k++)uv.setXY(k,((pos.getX(k)-p0.x)*dx+(pos.getZ(k)-p0.z)*dz)/(L*3.2),pos.getY(k)/3);
+for(const group of m.geometry.groups){if(group.materialIndex!==1)continue;for(let i=group.start;i<group.start+group.count;i+=6){const x0=pos.getX(i),z0=pos.getZ(i);let j=i+1;for(;j<i+3;j++)if(Math.hypot(pos.getX(j)-x0,pos.getZ(j)-z0)>.001)break;
+const dx=pos.getX(j)-x0,dz=pos.getZ(j)-z0,L=Math.hypot(dx,dz)||1;
+for(let k=i;k<Math.min(i+6,group.start+group.count);k++)uv.setXY(k,((pos.getX(k)-x0)*dx+(pos.getZ(k)-z0)*dz)/(L*3.2),pos.getY(k)/3);
 }}uv.needsUpdate=true;m.userData.info=b;g.add(m);b.mesh=m;b.sprite=null;
-buildings.push(b);pickables.push(m);
+pickables.push(m);
 if(!b.outer)installWallSigns(b,g);
-if(b.id==='硕果时代'){site('硕果时代购物中心',b.x,b.z,'商场',outer,'开放地图建筑名称；外立面为示意',b.height+12)}
+
 }
 // Unmatched data indices are NOT the official building numbers. Keep the face clear.
 function displayName(b){return b.outer?b.id:b.id.replace(/^园区轮廓 (\d+)$/,'$1')}
@@ -64,7 +64,16 @@ const t=texCanvas('wall-sign',(c,w,h)=>{c.fillStyle='#2a4248';c.fillRect(0,0,w,h
 const mat=new THREE.MeshBasicMaterial({map:t,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 for(const e of chosen){const sign=area>0?1:-1,nx=sign*e.dz/e.L,nz=-sign*e.dx/e.L,W=Math.min(3.8,e.L*.55,b.height*.9),H=W*.5,Y=Math.min(b.height-H*.55,Math.max(H*.6,Math.min(3.8,b.height*.27)));const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),mat);m.position.set(e.x+nx*.045,Y,e.z+nz*.045);m.rotation.y=Math.atan2(nx,nz);g.add(m);wallSigns.push({id:b.id,x:m.position.x,y:m.position.y,z:m.position.z,nx,nz,width:W,height:H});}
 }
-for(const b of data.buildings)buildReal(b);
+// The initial two-estate view never draws outer buildings. Keep their exact data
+// available for collision, scenery placement and the index, but stage GPU geometry.
+const pendingOuter=buildings.filter(b=>b.outer);let outerBuilt=0,outerWarmup=0;
+for(const b of buildings){if(!b.outer)buildReal(b);if(b.id==='硕果时代')site('硕果时代购物中心',b.x,b.z,'商场',outer,'开放地图建筑名称；外立面为示意',b.height+12)}
+function prepareOuter(){if(outerWarmup&&window.cancelIdleCallback)cancelIdleCallback(outerWarmup);outerWarmup=0;while(outerBuilt<pendingOuter.length)buildReal(pendingOuter[outerBuilt++]);}
+function warmOuter(deadline){
+ outerWarmup=0;const start=performance.now();
+ while(outerBuilt<pendingOuter.length&&deadline.timeRemaining()>2&&performance.now()-start<8)buildReal(pendingOuter[outerBuilt++]);
+ if(outerBuilt<pendingOuter.length&&window.requestIdleCallback)outerWarmup=requestIdleCallback(warmOuter);
+}
 // A western entrance is supported by a public business address. Exact position and architecture are approximate.
 const gate={x:-205,z:-65};const gateStone=new THREE.MeshStandardMaterial({color:0xb6a18a,roughness:.8});
 for(const side of [-1,1]){box(core,gate.x,2.3,gate.z+side*5,1.8,4.6,1.6,gateStone);box(core,gate.x,4.65,gate.z+side*5,2.2,.35,2.1,materials.roof)}
@@ -73,7 +82,7 @@ const gateSite=site('西门（位置待核）',gate.x,gate.z,'示意入口',core
 const zoneLabels=[];for(const [n,x,z] of [['玺园方向（待核）',-125,-110],['锦园方向（待核）',145,-20]]){let l=label(core,n,x,110,z,'#356d64');l.scale.set(86,30,1);zoneLabels.push(l)}
 const selectionMat=new THREE.MeshBasicMaterial({color:0x00e9cc,wireframe:true,transparent:true,opacity:.62});const highlight=new THREE.Mesh(boxGeom,selectionMat);scene.add(highlight);highlight.visible=false;
 const orbit={azimuth:.79,elevation:.63,distance:575,target:new THREE.Vector3(0,10,0)};
-const player={x:26,z:125,yaw:0,pitch:0};let walkSpeed=6,measureMode=false,measurePoints=[];let pointer=null,dragged=false;const keys=new Set();const directions={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d'};
+const player={x:26,z:125,yaw:0,pitch:0};let watchDog=null,detailInspect=false;let walkSpeed=6,measureMode=false,measurePoints=[];let pointer=null,dragged=false;const keys=new Set();const directions={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d'};
 const map=$('map'),mapctx=map.getContext('2d');const ray=new THREE.Raycaster();
 function activeBuildings(){return buildings.filter(b=>scope==='street'||!b.outer)}
 // Preserve the south-side approach where possible. Never commit an invalid spawn.
@@ -87,7 +96,7 @@ function findWalkSpawn(b,blocked){
   }
   return null;
 }
-function choose(b,focus=false){selected=b||null;highlight.visible=!!b;if(!b){$('detailName').textContent='选择一栋建筑';$('detailInfo').textContent='点击地图或列表查看尺寸';return}
+function choose(b,focus=false){if(focus)stopDogWatch();selected=b||null;highlight.visible=!!b;if(!b){$('detailName').textContent='选择一栋建筑';$('detailInfo').textContent='点击地图或列表查看尺寸';return}
  highlight.position.set(b.x,b.height/2,b.z);highlight.scale.set(b.w+.6,b.height+.6,b.d+.6);
  $('detailName').textContent=b.outer?displayName(b):'模型编号 '+displayName(b);$('detailInfo').textContent=`${b.kind} · 约 ${b.height.toFixed(1)}m
 ${b.basis}\n底面东西/南北跨度 ${b.w} × ${b.d}m · ${b.area}m²`;if(focus){if(mode==='overview'){orbit.target.set(b.x,b.height*.35,b.z);orbit.distance=Math.max(100,b.height*2.2)}else{const spawn=findWalkSpawn(b,collision);if(spawn){player.x=spawn.x;player.z=spawn.z;player.yaw=Math.atan2(b.x-spawn.x,spawn.z-b.z);player.pitch=.08}else{modeSet('overview');orbit.target.set(b.x,b.height*.35,b.z);orbit.distance=Math.max(100,b.height*2.2);$('detailInfo').textContent+='\n附近没有可行走位置，已切换鸟瞰。'}}}
@@ -96,43 +105,82 @@ function populate(){const l=$('buildingList');l.replaceChildren(...activeBuildin
 function focusSite(st){if(st.group===outer&&scope!=='street')changeScope('street');modeSet('overview');choose(null);orbit.target.set(st.x,5,st.z);orbit.distance=st.category==='示意入口'?75:st.category==='产业园'?300:190;$('detailName').textContent=st.name;$('detailInfo').textContent=st.category+' · '+st.basis;}
 function renderSites(){const q=$('siteSearch').value.trim().toLowerCase(),cat=$('siteCategory').value;const rows=sites.filter(st=>(!cat||st.category===cat)&&(!q||st.name.toLowerCase().includes(q)));$('siteList').replaceChildren(...rows.map(st=>{const b=document.createElement('button');b.textContent=st.category+' · '+st.name;b.type='button';b.dataset.site=st.name;b.onclick=()=>focusSite(st);return b}));$('siteCount').textContent=rows.length+' 处';}
 $('siteSearch').oninput=renderSites;$('siteCategory').onchange=renderSites;renderSites();
-function changeScope(s){scope=s;measurePoints=[];$('measureText').textContent='在平面图上任选两点。';outer.visible=s==='street';$('estate').classList.toggle('active',s==='estate');$('street').classList.toggle('active',s==='street');orbit.target.set(s==='street'?325:0,10,s==='street'?-100:0);orbit.distance=s==='street'?2050:575;if(s==='estate'){player.x=26;player.z=125}populate()}
-function modeSet(s){mode=s;keys.clear();$('overview').classList.toggle('active',s==='overview');$('walk').classList.toggle('active',s==='walk');$('pad').hidden=s!=='walk';$('speedPanel').hidden=s!=='walk';$('modeText').textContent=s==='walk'?'行人视角 · 1.7 m':'鸟瞰视角 · 可拖动旋转';$('hint').textContent=s==='walk'?'WASD / 方向键行走 · 拖动屏幕转向 · 建筑碰撞':'拖动旋转 · 滚轮 / ＋－缩放 · 点击建筑';$('zoom').hidden=s==='walk'}
+function changeScope(s){stopDogWatch();if(s==='street')prepareOuter();scope=s;measurePoints=[];$('measureText').textContent='在平面图上任选两点。';outer.visible=s==='street';$('estate').classList.toggle('active',s==='estate');$('street').classList.toggle('active',s==='street');orbit.target.set(s==='street'?325:0,10,s==='street'?-100:0);orbit.distance=s==='street'?2050:575;if(s==='estate'){player.x=26;player.z=125}populate()}
+function modeSet(s){stopDogWatch();mode=s;keys.clear();$('overview').classList.toggle('active',s==='overview');$('walk').classList.toggle('active',s==='walk');$('pad').hidden=s!=='walk';$('speedPanel').hidden=s!=='walk';$('modeText').textContent=s==='walk'?'行人视角 · 1.7 m':'鸟瞰视角 · 可拖动旋转';$('hint').textContent=s==='walk'?'WASD / 方向键行走 · 拖动屏幕转向 · 建筑碰撞':'拖动旋转 · 滚轮 / ＋－缩放 · 点击建筑';$('zoom').hidden=s==='walk'}
 function inside(r,x,z){let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[p,q]=r[j];if((b>z)!==(q>z)&&x<(p-a)*(z-b)/(q-b)+a)c=!c}return c}
 function contains(b,x,z){return inside(b.rings[0],x,z)&&!b.rings.slice(1).some(r=>inside(r,x,z))}
 function collision(x,z){if(scope==='estate'?(Math.abs(x)>325||Math.abs(z)>165):(x< -650||x>1300||z< -850||z>650))return true;if(Math.abs(x-gate.x)<1.4&&Math.abs(Math.abs(z-gate.z)-5)<1.35)return true;return activeBuildings().some(b=>Math.abs(x-b.x)<b.w+1&&Math.abs(z-b.z)<b.d+1&&[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]].some(([dx,dz])=>contains(b,x+dx,z+dz)))}
 function movement(dt){if(mode!=='walk')return;let f=(keys.has('w')?1:0)-(keys.has('s')?1:0),r=(keys.has('d')?1:0)-(keys.has('a')?1:0);if(!f&&!r)return;let n=Math.hypot(f,r),speed=(keys.has('shift')?Math.min(25,Math.max(10,walkSpeed*1.5)):walkSpeed)*dt/n;let dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*r)*speed,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*r)*speed;const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18));for(let j=0;j<steps;j++){if(!collision(player.x+dx/steps,player.z))player.x+=dx/steps;if(!collision(player.x,player.z+dz/steps))player.z+=dz/steps}}
 function mapLim(){return scope==='estate'?{x:330,z:165,cx:0,cz:0}:{x:975,z:750,cx:325,cz:-100}}
 function mapScale(){const l=mapLim();return Math.min((map.width-16)/(l.x*2),(map.height-16)/(l.z*2))}
-function drawMap(){let w=map.width,h=map.height,k=mapScale();mapctx.fillStyle='#88a97a';mapctx.fillRect(0,0,w,h);let px=x=>w/2+(x-mapLim().cx)*k,pz=z=>h/2+(z-mapLim().cz)*k;
-function poly(r,col){mapctx.beginPath();r.forEach(([x,z],i)=>i?mapctx.lineTo(px(x),pz(z)):mapctx.moveTo(px(x),pz(z)));mapctx.closePath();mapctx.fillStyle=col;mapctx.fill()}
+const mapBackground=document.createElement('canvas'),bgctx=mapBackground.getContext('2d');let mapCacheScope=null,mapCacheSelected=null;
+function drawMap(){let w=map.width,h=map.height,k=mapScale();const lim=mapLim(),px=x=>w/2+(x-lim.cx)*k,pz=z=>h/2+(z-lim.cz)*k;
+if(mapCacheScope!==scope||mapCacheSelected!==selected||mapBackground.width!==w||mapBackground.height!==h){
+ mapCacheScope=scope;mapCacheSelected=selected;mapBackground.width=w;mapBackground.height=h;
+ bgctx.fillStyle='#88a97a';bgctx.fillRect(0,0,w,h);
+function poly(r,col){bgctx.beginPath();r.forEach(([x,z],i)=>i?bgctx.lineTo(px(x),pz(z)):bgctx.moveTo(px(x),pz(z)));bgctx.closePath();bgctx.fillStyle=col;bgctx.fill()}
 for(const r of data.boundary)poly(r[0],'#c4d5aa');
-for(const r of data.roads){if(!r.core&&scope==='estate')continue;mapctx.beginPath();r.points.forEach(([x,z],i)=>i?mapctx.lineTo(px(x),pz(z)):mapctx.moveTo(px(x),pz(z)));mapctx.strokeStyle='#667178';mapctx.lineWidth=Math.max(1,r.width*k);mapctx.stroke()}
-for(const b of activeBuildings())poly(b.rings[0],b===selected?'#00e9cc':'#536c7a');for(const st of sites){if(st.group===outer&&scope==='estate')continue;mapctx.fillStyle=siteColors[st.category];mapctx.beginPath();mapctx.arc(px(st.x),pz(st.z),3.4,0,Math.PI*2);mapctx.fill();}
+for(const r of data.roads){if(!r.core&&scope==='estate')continue;bgctx.beginPath();r.points.forEach(([x,z],i)=>i?bgctx.lineTo(px(x),pz(z)):bgctx.moveTo(px(x),pz(z)));bgctx.strokeStyle='#667178';bgctx.lineWidth=Math.max(1,r.width*k);bgctx.stroke()}
+for(const b of activeBuildings())poly(b.rings[0],b===selected?'#00e9cc':'#536c7a');for(const st of sites){if(st.group===outer&&scope==='estate')continue;bgctx.fillStyle=siteColors[st.category];bgctx.beginPath();bgctx.arc(px(st.x),pz(st.z),3.4,0,Math.PI*2);bgctx.fill();}
+}
+mapctx.drawImage(mapBackground,0,0);
 if(measurePoints.length){mapctx.strokeStyle='#ffdb6e';mapctx.fillStyle='#ffdb6e';mapctx.lineWidth=2;mapctx.beginPath();measurePoints.forEach(([x,z],i)=>i?mapctx.lineTo(px(x),pz(z)):mapctx.moveTo(px(x),pz(z)));mapctx.stroke();for(const [x,z] of measurePoints){mapctx.beginPath();mapctx.arc(px(x),pz(z),3,0,Math.PI*2);mapctx.fill()}}mapctx.save();mapctx.translate(px(player.x),pz(player.z));mapctx.rotate(player.yaw);mapctx.fillStyle='#fff1a4';mapctx.beginPath();mapctx.moveTo(0,-6);mapctx.lineTo(4,5);mapctx.lineTo(-4,5);mapctx.fill();mapctx.restore();mapctx.fillStyle='#fff';mapctx.font='bold 11px sans-serif';mapctx.fillText('N ↑',9,13);mapctx.fillRect(9,h-10,100*k,2);mapctx.fillText('100m',12,h-13)}
 map.addEventListener('pointerup',e=>{const r=map.getBoundingClientRect(),k=mapScale(),x=((e.clientX-r.left)/r.width*map.width-map.width/2)/k+mapLim().cx,z=((e.clientY-r.top)/r.height*map.height-map.height/2)/k+mapLim().cz;if(measureMode){if(measurePoints.length===2)measurePoints=[];measurePoints.push([x,z]);$('measureText').textContent=measurePoints.length===2?'直线距离 '+Math.hypot(measurePoints[1][0]-measurePoints[0][0],measurePoints[1][1]-measurePoints[0][1]).toFixed(1)+' 米':'请选择第二点';return}let st=sites.find(st=>(scope==='street'||st.group===core)&&Math.hypot(st.x-x,st.z-z)<5/k);if(st){focusSite(st);return}let hit=activeBuildings().find(b=>contains(b,x,z));if(hit)choose(hit,true);else if(mode==='overview')orbit.target.set(x,6,z)});
 function resize(){const r=$('viewport').getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.fov=camera.aspect<1?75:55;camera.updateProjectionMatrix()}
-const cv=$('world');cv.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};dragged=false;cv.setPointerCapture(e.pointerId)});
+const cv=$('world');cv.addEventListener('pointerdown',e=>{stopDogWatch();pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};dragged=false;cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!pointer)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.abs(e.clientX-pointer.startX)+Math.abs(e.clientY-pointer.startY)>6)dragged=true;pointer.x=e.clientX;pointer.y=e.clientY;if(mode==='overview'){orbit.azimuth-=dx*.007;orbit.elevation=THREE.MathUtils.clamp(orbit.elevation+dy*.006,.18,1.35)}else{player.yaw+=dx*.004;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.004,-1.50,1.50)}});
 cv.addEventListener('pointerup',e=>{if(!dragged&&mode==='overview'){const r=cv.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);const stHit=ray.intersectObjects(sites.filter(st=>st.group===core||scope==='street').map(st=>st.sprite))[0];if(stHit){focusSite(sites.find(st=>st.sprite===stHit.object));pointer=null;return}const hit=ray.intersectObjects(activeBuildings().map(b=>b.mesh))[0];if(hit)choose(hit.object.userData.info)}pointer=null});cv.addEventListener('pointercancel',()=>pointer=null);
 cv.addEventListener('wheel',e=>{if(mode==='overview'){e.preventDefault();orbit.distance=THREE.MathUtils.clamp(orbit.distance*Math.exp(e.deltaY*.001),45,2400)}},{passive:false});
-window.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(directions[e.code]){e.preventDefault();keys.add(directions[e.code])}if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.add('shift')});window.addEventListener('keyup',e=>{keys.delete(directions[e.code]);if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.delete('shift')});window.addEventListener('blur',()=>keys.clear());
-for(const btn of document.querySelectorAll('[data-dir]')){const clear=()=>keys.delete(btn.dataset.dir);btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.dir)});btn.addEventListener('pointerup',clear);btn.addEventListener('pointercancel',clear);btn.addEventListener('lostpointercapture',clear)}
+window.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(directions[e.code]){stopDogWatch();e.preventDefault();keys.add(directions[e.code])}if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.add('shift')});window.addEventListener('keyup',e=>{keys.delete(directions[e.code]);if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.delete('shift')});window.addEventListener('blur',()=>keys.clear());
+for(const btn of document.querySelectorAll('[data-dir]')){const clear=()=>keys.delete(btn.dataset.dir);btn.addEventListener('pointerdown',e=>{stopDogWatch();e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.dir)});btn.addEventListener('pointerup',clear);btn.addEventListener('pointercancel',clear);btn.addEventListener('lostpointercapture',clear)}
 $('estate').onclick=()=>changeScope('estate');$('street').onclick=()=>changeScope('street');$('overview').onclick=()=>modeSet('overview');$('walk').onclick=()=>modeSet('walk');
-$('plus').onclick=()=>orbit.distance=Math.max(45,orbit.distance*.82);$('minus').onclick=()=>orbit.distance=Math.min(2400,orbit.distance*1.22);$('reset').onclick=()=>{player.x=26;player.z=125;player.yaw=0;player.pitch=0;orbit.target.set(scope==='street'?325:0,10,scope==='street'?-100:0);orbit.distance=scope==='street'?2050:575;orbit.azimuth=.79;orbit.elevation=.63;choose(null)};
+$('plus').onclick=()=>orbit.distance=Math.max(45,orbit.distance*.82);$('minus').onclick=()=>orbit.distance=Math.min(2400,orbit.distance*1.22);$('reset').onclick=()=>{stopDogWatch();player.x=26;player.z=125;player.yaw=0;player.pitch=0;orbit.target.set(scope==='street'?325:0,10,scope==='street'?-100:0);orbit.distance=scope==='street'?2050:575;orbit.azimuth=.79;orbit.elevation=.63;choose(null)};
 function setSpeed(v){walkSpeed=Math.max(1.5,Math.min(20,Number(v)||6));$('speedRange').value=walkSpeed;$('speedValue').textContent=walkSpeed+'m/s';for(const x of document.querySelectorAll('[data-speed]'))x.classList.toggle('active',Number(x.dataset.speed)===walkSpeed)}
 $('speedRange').oninput=e=>setSpeed(e.target.value);for(const x of document.querySelectorAll('[data-speed]'))x.onclick=()=>setSpeed(x.dataset.speed);setSpeed(6);$('measure').onclick=()=>{measureMode=!measureMode;measurePoints=[];$('measure').classList.toggle('active',measureMode);$('measure').setAttribute('aria-pressed',String(measureMode));$('measureText').textContent=measureMode?'请选择第一点':'在平面图上任选两点。'};
 const atmosphere=installAtmosphere(THREE,scene,camera,sun,hemi,{lat:27.9518,lon:116.3638,tz:8,radius:2600});
 function lookBody(which){const p=which==='solar'?atmosphere.state.solar:atmosphere.state.lunar;if(p.altitude<=0){$('astroHint').textContent='该天体目前在地平线以下。请调整时间。';return}modeSet('walk');player.yaw=p.azimuth*Math.PI/180;player.pitch=Math.min(1.54,p.altitude*Math.PI/180);$('weatherPanel').hidden=true;$('weatherButton').setAttribute('aria-expanded','false');$('astroHint').textContent=''}
 $('lookSun').onclick=()=>lookBody('solar');$('lookMoon').onclick=()=>lookBody('lunar');
-const scenery=installScenery(THREE,{core,outer,roads:data.roads,insideCore:(x,z)=>data.boundary.some(r=>inside(r[0],x,z)&&!r.slice(1).some(h=>inside(h,x,z))),blocked:(x,z,r)=>buildings.some(b=>Math.abs(x-b.x)<b.w/2+r+2&&Math.abs(z-b.z)<b.d/2+r+2),boxGeom,roadMaterial:materials.road});
-const pedestrians=installPedestrians(THREE,{core,outer,roads:data.roads,blocked:(x,z,r)=>buildings.some(b=>Math.abs(x-b.x)<b.w/2+r+0.6&&Math.abs(z-b.z)<b.d/2+r+0.6)});
-$('pedestrianCount').textContent=pedestrians.count+' 位模拟行人（两园周边 '+pedestrians.coreCount+' 位）';
+// Static footprint candidates indexed on 64 m cells. Every caller still uses
+// the original exact AABB predicate; the index only discards distant buildings.
+const footprintGrid=new Map(),gridSize=64;
+const key=(i,j)=>i+','+j;
+for(const b of buildings){
+ for(let i=Math.floor((b.x-b.w/2-5)/gridSize);i<=Math.floor((b.x+b.w/2+5)/gridSize);i++)
+ for(let j=Math.floor((b.z-b.d/2-5)/gridSize);j<=Math.floor((b.z+b.d/2+5)/gridSize);j++){
+  const k=key(i,j);if(!footprintGrid.has(k))footprintGrid.set(k,[]);footprintGrid.get(k).push(b);
+ }
+}
+function footprintBlocked(x,z,r,padding){
+ const candidates=r+padding<=5?(footprintGrid.get(key(Math.floor(x/gridSize),Math.floor(z/gridSize)))||[]):buildings;
+ return candidates.some(b=>Math.abs(x-b.x)<b.w/2+r+padding&&Math.abs(z-b.z)<b.d/2+r+padding)
+}
+const scenery=installScenery(THREE,{core,outer,roads:data.roads,insideCore:(x,z)=>data.boundary.some(r=>inside(r[0],x,z)&&!r.slice(1).some(h=>inside(h,x,z))),blocked:(x,z,r)=>footprintBlocked(x,z,r,2),boxGeom,roadMaterial:materials.road});
+const pedestrians=installPedestrians(THREE,{core,outer,roads:data.roads,blocked:(x,z,r)=>footprintBlocked(x,z,r,.6)});
+const streetDetails=installStreetDetails(THREE,{core,outer,roads:data.roads,blocked:(x,z,r)=>footprintBlocked(x,z,r,.6)});
+// Sub-meter details are invisible in the default distant overview. Preserve every
+// coordinate, animate positions, and only send these extra meshes to the GPU near street level.
+let detailVisible=false;pedestrians.setDogDetailVisible(false);streetDetails.setVisible(false);
+function updateDetailVisibility(){const visible=mode==='walk'||orbit.distance<170;if(visible===detailVisible)return;detailVisible=visible;pedestrians.setDogDetailVisible(visible);streetDetails.setVisible(visible);}
+
+$('pedestrianCount').textContent=pedestrians.count+' 位模拟行人（两园周边 '+pedestrians.coreCount+' 位），其中 '+pedestrians.dogWalkers.length+' 组牵狗散步';
+$('streetDetailCount').textContent='全街区 '+streetDetails.manholes.length+' 个示意井盖 · 路面纹理和位置非实测';
+function beginDetailInspect(label){detailInspect=true;$('viewport').classList.add('detail-inspecting');$('modeText').textContent=label;$('hint').textContent='移动、拖动或点步行漫游可退出观察';$('weatherPanel').hidden=true;$('weatherButton').setAttribute('aria-expanded','false');}
+function stopDogWatch(){if(!watchDog&&!detailInspect)return;watchDog=null;detailInspect=false;$('viewport').classList.remove('detail-inspecting');$('modeText').textContent='行人视角 · 1.7 m';$('hint').textContent='WASD / 方向键行走 · 拖动屏幕转向 · 建筑碰撞';}
+function lookAtStreetDetail(x,z,height,distance){for(let i=0;i<12;i++){const a=i*Math.PI/6,X=x+Math.sin(a)*distance,Z=z-Math.cos(a)*distance;if(collision(X,Z)||[.25,.5,.75].some(k=>collision(X+(x-X)*k,Z+(z-Z)*k)))continue;modeSet('walk');player.x=X;player.z=Z;player.yaw=Math.atan2(x-X,Z-z)+(camera.aspect<1?.23:0);player.pitch=Math.atan2(height-1.7,distance);$('viewport').scrollIntoView({block:'start',behavior:'instant'});return true;}return false;}
+$('lookDog').onclick=()=>{const options=pedestrians.dogWalkers.filter(d=>scope==='street'||d.core).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z));for(const d of options){const x=(d.x+d.owner.x)*.5,z=(d.z+d.owner.z)*.5;if(!lookAtStreetDetail(x,z,1.45,4))continue;watchDog={dog:d,dx:player.x-x,dz:player.z-z};beginDetailInspect('跟随牵狗行人');return;}};
+$('lookManhole').onclick=()=>{const options=streetDetails.manholes.filter(d=>scope==='street'||d.core).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z));for(const d of options)if(lookAtStreetDetail(d.x,d.z,.95,2.65)){beginDetailInspect('近看道路井盖');return;}};
+function trackDog(){if(!watchDog)return;const {dog,dx,dz}=watchDog,x=(dog.x+dog.owner.x)*.5,z=(dog.z+dog.owner.z)*.5,X=x+dx,Z=z+dz,travel=Math.hypot(X-player.x,Z-player.z);if(travel>12){stopDogWatch();return;}const n=Math.max(1,Math.ceil(travel/.4)),vx=(X-player.x)/n,vz=(Z-player.z)/n;for(let i=0;i<n;i++){if(collision(player.x+vx,player.z+vz))break;player.x+=vx;player.z+=vz;}const d=Math.hypot(x-player.x,z-player.z);if(d>12){stopDogWatch();return;}player.yaw=Math.atan2(x-player.x,player.z-z)+(camera.aspect<1?.23:0);player.pitch=Math.atan2(1.45-1.7,d);}
+
 $('lookPedestrian').onclick=()=>{const active=pedestrians.pedestrians.filter(p=>scope==='street'||p.core);active.sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z));for(const p of active){for(let i=0;i<8;i++){const a=i*Math.PI/4,x=p.x+Math.sin(a)*6,z=p.z-Math.cos(a)*6;if(collision(x,z))continue;modeSet('walk');player.x=x;player.z=z;player.yaw=Math.atan2(p.x-x,z-p.z);player.pitch=-.03;$('viewport').scrollIntoView({block:'start',behavior:'instant'});return}}};
 const music=$('backgroundMusic'),musicBtn=$('musicToggle'),volume=$('musicVolume'),musicStatus=$('musicStatus');music.volume=.35;volume.oninput=()=>{music.volume=Number(volume.value)/100;music.muted=Number(volume.value)===0;};musicBtn.onclick=async()=>{if(!music.paused){music.pause();return}try{await music.play();}catch{musicStatus.textContent='音频无法播放，请重试'}};music.addEventListener('playing',()=>{musicBtn.textContent='暂停音乐';musicBtn.setAttribute('aria-pressed','true');musicStatus.textContent='街角微风 · 原创'});music.addEventListener('pause',()=>{musicBtn.textContent='播放音乐';musicBtn.setAttribute('aria-pressed','false');musicStatus.textContent='音乐已暂停'});music.addEventListener('error',()=>{musicStatus.textContent='音频加载失败'});
+let screenExpanded=false,screenScroll=0;
+document.body.addEventListener('gameviewchange',e=>{const expanded=!!e.detail?.expanded;if(expanded===screenExpanded)return;screenExpanded=expanded;if(expanded){screenScroll=window.scrollY;$('viewport').scrollIntoView({block:'start',behavior:'instant'});}else window.scrollTo({top:screenScroll,behavior:'instant'});resize();});
 new ResizeObserver(resize).observe($('viewport'));resize();populate();modeSet('overview');let last=performance.now();
-function frame(t){let dt=Math.min(.2,(t-last)/1000);last=t;movement(dt);
+let readyShown=false;
+function frame(t){let dt=Math.min(.2,(t-last)/1000);last=t;movement(dt);updateDetailVisibility();const following=!!watchDog;if(following){pedestrians.frame(t);trackDog();}
  if(mode==='overview'){const c=Math.cos(orbit.elevation);camera.position.set(orbit.target.x+Math.sin(orbit.azimuth)*orbit.distance*c,orbit.target.y+Math.sin(orbit.elevation)*orbit.distance,orbit.target.z+Math.cos(orbit.azimuth)*orbit.distance*c);camera.lookAt(orbit.target)}else{camera.position.set(player.x,1.7,player.z);camera.lookAt(player.x+Math.sin(player.yaw)*Math.cos(player.pitch),1.7+Math.sin(player.pitch),player.z-Math.cos(player.yaw)*Math.cos(player.pitch))}
- $('coords').textContent=mode==='walk'?`E ${player.x.toFixed(1)}m · N ${(-player.z).toFixed(1)}m`:'单位：1 场景单位 = 1 米';drawMap();atmosphere.frame(t,dt);scenery.frame(t,dt,1-atmosphere.state.day);pedestrians.frame(t);for(const l of zoneLabels)l.visible=mode==='overview';for(const b of buildings){if(!b.sprite)continue;b.sprite.visible=mode==='overview'||Math.hypot(player.x-b.x,player.z-b.z)<100;}for(const st of sites)st.sprite.visible=mode==='overview'||Math.hypot(player.x-st.x,player.z-st.z)<130;for(const m of fsMats)m.emissiveIntensity=(1-atmosphere.state.day)*.65;renderer.render(scene,camera);requestAnimationFrame(frame)}
-window.__demo={get state(){return {scope,mode,position:{...player},buildings:activeBuildings().map(({id,x,z,w,d,height})=>({id,x,z,w,d,height})),selected:selected?.id,speed:walkSpeed,atmosphere:{...atmosphere.state},scenery:{...scenery.stats,pedestrians:pedestrians.count,corePedestrians:pedestrians.coreCount},pedestrians:pedestrians.pedestrians.map(p=>({x:p.x,z:p.z,core:p.core})),wallSigns:wallSigns.map(s=>({...s})),sites:sites.map(({name,x,z,category,basis})=>({name,x,z,category,basis})),vehicles:scenery.vehicles.map(v=>({x:v.g.position.x,z:v.g.position.z})),birds:scenery.birds.map(v=>({x:v.g.position.x,z:v.g.position.z})),measurePoints:measurePoints.map(p=>p.slice())}},collision};
+ $('coords').textContent=mode==='walk'?`E ${player.x.toFixed(1)}m · N ${(-player.z).toFixed(1)}m`:'单位：1 场景单位 = 1 米';drawMap();atmosphere.frame(t,dt);scenery.frame(t,dt,1-atmosphere.state.day);if(!following)pedestrians.frame(t);for(const l of zoneLabels)l.visible=mode==='overview';for(const b of buildings){if(!b.sprite)continue;b.sprite.visible=mode==='overview'||Math.hypot(player.x-b.x,player.z-b.z)<100;}for(const st of sites)st.sprite.visible=mode==='overview'||Math.hypot(player.x-st.x,player.z-st.z)<130;for(const m of fsMats)m.emissiveIntensity=(1-atmosphere.state.day)*.65;renderer.render(scene,camera);
+ if(!readyShown){readyShown=true;const loading=$('mapLoading');if(loading)loading.hidden=true;if(window.requestIdleCallback)outerWarmup=requestIdleCallback(warmOuter);}
+ requestAnimationFrame(frame)}
+window.__demo={get state(){return {scope,mode,position:{...player},watchingDog:!!watchDog,detailInspect,detailVisible,buildings:activeBuildings().map(({id,x,z,w,d,height})=>({id,x,z,w,d,height})),selected:selected?.id,speed:walkSpeed,atmosphere:{...atmosphere.state},scenery:{...scenery.stats,pedestrians:pedestrians.count,corePedestrians:pedestrians.coreCount,dogWalkers:pedestrians.dogWalkers.length,manholes:streetDetails.manholes.length},dogWalkers:pedestrians.dogWalkers.map(d=>({x:d.x,z:d.z,ownerX:d.owner.x,ownerZ:d.owner.z,core:d.core,yaw:d.yaw,leashLength:d.leashLength})),manholes:streetDetails.manholes.map(d=>({...d})),pedestrians:pedestrians.pedestrians.map(p=>({x:p.x,z:p.z,core:p.core})),wallSigns:wallSigns.map(s=>({...s})),sites:sites.map(({name,x,z,category,basis})=>({name,x,z,category,basis})),vehicles:scenery.vehicles.map(v=>({x:v.g.position.x,z:v.g.position.z})),birds:scenery.birds.map(v=>({x:v.g.position.x,z:v.g.position.z})),measurePoints:measurePoints.map(p=>p.slice())}},collision};
 requestAnimationFrame(frame);

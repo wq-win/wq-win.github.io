@@ -3,7 +3,16 @@ export function installScenery(THREE,{core,outer,roads,insideCore,blocked,boxGeo
  const stats={trees:0,shrubs:0,flowers:0,grass:0,cars:0,bikes:0,birds:0,lamps:0};
  const routeSegments=[];
  for(const r of roads){for(let i=1;i<r.points.length;i++){const [x,z]=r.points[i-1],[X,Z]=r.points[i];if(Math.hypot(X-x,Z-z)>.1)routeSegments.push({x,z,X,Z,w:r.width,core:r.core})}}
- function roadDistance(x,z){let min=Infinity;for(const s of routeSegments){const dx=s.X-s.x,dz=s.Z-s.z,t=Math.max(0,Math.min(1,((x-s.x)*dx+(z-s.z)*dz)/(dx*dx+dz*dz)));min=Math.min(min,Math.hypot(x-s.x-dx*t,z-s.z-dz*t)-s.w/2)}return min}
+ // All comparisons use cutoffs <=28 m. Distant segments cannot change
+ // any placement decision; retain the original projection/clearance calculation.
+ const roadCells=new Map(),roadCell=64;
+ for(const s of routeSegments){const margin=s.w/2+28;
+  for(let i=Math.floor((Math.min(s.x,s.X)-margin)/roadCell);i<=Math.floor((Math.max(s.x,s.X)+margin)/roadCell);i++)
+  for(let j=Math.floor((Math.min(s.z,s.Z)-margin)/roadCell);j<=Math.floor((Math.max(s.z,s.Z)+margin)/roadCell);j++){
+   const k=i+','+j;if(!roadCells.has(k))roadCells.set(k,[]);roadCells.get(k).push(s);
+  }
+ }
+ function roadDistance(x,z){let min=Infinity;for(const s of roadCells.get(Math.floor(x/roadCell)+','+Math.floor(z/roadCell))||[]){const dx=s.X-s.x,dz=s.Z-s.z,t=Math.max(0,Math.min(1,((x-s.x)*dx+(z-s.z)*dz)/(dx*dx+dz*dz)));min=Math.min(min,Math.hypot(x-s.x-dx*t,z-s.z-dz*t)-s.w/2)}return min}
  const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.86});
  const trunk=new THREE.CylinderGeometry(.22,.32,1,6),leaf=new THREE.IcosahedronGeometry(1,1),low=new THREE.IcosahedronGeometry(1,0),stem=new THREE.ConeGeometry(.25,1,3);
  function inst(group,geo,mat,items){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);for(let i=0;i<items.length;i++){const [x,y,z,sx,sy,sz,rot=0]=items[i];obj.position.set(x,y,z);obj.scale.set(sx,sy,sz);obj.rotation.set(0,rot,0);obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix)}mesh.instanceMatrix.needsUpdate=true;group.add(mesh)}
