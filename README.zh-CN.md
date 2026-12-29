@@ -71,6 +71,8 @@
 - [斗地主残局](https://wq-win.github.io/game/doudizhu.html)：16 关一对一明牌残局，提供策略提示、重开确认、通关进度保存，以及明确的重试／下一关操作。提示只选牌，不自动出牌；搜索达到上限时，会标明提示仅为合法参考，不保证获胜。
 - [蜘蛛纸牌](https://wq-win.github.io/game/spider.html)、[数独](https://wq-win.github.io/game/sudoku.html)、[江湖 Slay](https://wq-win.github.io/game/jianghu-slay/)
 
+各独立游戏及算法交互演示统一提供播放器式全屏入口；支持的触屏浏览器会尝试横屏，不支持系统全屏时则在网页内沉浸显示并提示旋转手机。切换或退出不会重新开局或清除进度。
+
 跑得快与斗地主残局使用统一的蓝金牌桌风格、原创人物画像和 J／Q／K 宫廷牌面。素材来源见[素材说明](game/assets/paodekuai/README.md)。
 
 ## 本地运行

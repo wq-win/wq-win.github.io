@@ -71,6 +71,8 @@ The [demo hub](https://wq-win.github.io/game/) includes 29 algorithm demos:
 - [Doudizhu endgames / 斗地主残局](https://wq-win.github.io/game/doudizhu.html): 16 one-on-one, face-up puzzles with strategic hints, restart confirmation, saved completion progress, and explicit replay/next-level controls. Hints select a move without playing it; a search-limit fallback is labeled as a legal suggestion rather than a guaranteed win.
 - [Spider Solitaire](https://wq-win.github.io/game/spider.html), [Sudoku](https://wq-win.github.io/game/sudoku.html), and [Jianghu Slay](https://wq-win.github.io/game/jianghu-slay/)
 
+All individual games and algorithm demos offer a player-style fullscreen control. Supported touch browsers also attempt landscape orientation; unsupported browsers use an in-page immersive mode with a rotation hint. Entering or leaving the screen mode does not reload the game or clear progress.
+
 Paodekuai and Doudizhu share blue-and-gold table styling, original character portraits, and illustrated court cards. See the [asset notes](game/assets/paodekuai/README.md) for their provenance.
 
 ## Run locally

@@ -895,6 +895,9 @@
             footerHost.innerHTML = renderFooter(root, seriesLabel);
         }
         bindChrome();
+        // Player-style screen control is only loaded on individual interactive demos.
+        const gamePath = (global.location && global.location.pathname || '').split('/game/').pop();
+        if (['function-visualizer.html', 'rl/cliff.html', 'rl/dqn.html', 'rl/dyna-q.html', 'rl/policy-gradient.html', 'rl/ppo.html', 'rl/q-learning.html', 'rl/value-iteration.html', 'llm/attention.html', 'llm/bpe.html', 'llm/kv-cache.html', 'llm/lora.html', 'llm/positional.html', 'llm/rope.html', 'llm/softmax.html', 'robot-classic/astar.html', 'robot-classic/icp.html', 'robot-classic/kalman.html', 'robot-classic/mpc.html', 'robot-classic/pid.html', 'robot-classic/potential.html', 'robot-classic/prm.html', 'robot-classic/rrt-star.html', 'robot-classic/rrt.html', 'robot-learn/dagger.html', 'robot-learn/diffusion-policy.html', 'robot-learn/dmp.html', 'robot-learn/domain-rand.html', 'robot-learn/her.html', 'robot-learn/promp.html'].includes(gamePath)) loadScript(scriptBase() + 'game-page-screen.js?v=20261229-screen');
         loadExtras(root);
     }
 
