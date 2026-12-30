@@ -19,7 +19,7 @@ TEMPLATE = """<!doctype html>
     <script src="../js/vendor/tailwind.js"></script>
     <link rel="stylesheet" href="../css/font-awesome.min.css">
     <link rel="stylesheet" href="../css/style.css">
-    <link rel="stylesheet" href="life.css?v=1">
+    <link rel="stylesheet" href="life.css?v=2">
 </head>
 <body class="bg-gray-50 text-gray-800">
     <div id="site-header"></div>
@@ -36,7 +36,13 @@ TEMPLATE = """<!doctype html>
             <p id="life-viewer-count" role="status" aria-live="polite"></p>
             <button type="button" id="life-close" autofocus>关闭</button>
         </div>
-        <div class="life-stage"><img id="life-full-photo" alt=""></div>
+        <div class="life-stage">
+            <img id="life-full-photo" alt="" hidden>
+            <div id="life-photo-feedback" class="life-photo-feedback" hidden>
+                <p id="life-photo-status" role="status" aria-live="polite"></p>
+                <button type="button" id="life-photo-retry" hidden>重新加载</button>
+            </div>
+        </div>
         <div class="life-viewer-bar life-viewer-controls">
             <button type="button" id="life-prev">上一张</button>
             <button type="button" id="life-next">下一张</button>
@@ -46,7 +52,7 @@ TEMPLATE = """<!doctype html>
     <script src="../js/site-config.js"></script>
     <script src="../js/site-chrome.js?v=20261130-life"></script>
     <script>if (window.SeriesChrome) SeriesChrome.mount({ root: '../', active: 'life' });</script>
-    <script src="life.js?v=1" defer></script>
+    <script src="life.js?v=2" defer></script>
 </body>
 </html>
 """
