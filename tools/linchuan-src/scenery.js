@@ -52,13 +52,22 @@ export function installScenery(THREE,{core,outer,roads,insideCore,blocked,boxGeo
   return g}
  for(const r of roads){if(r.width<7)continue;const parts=[];let total=0;for(let i=1;i<r.points.length;i++){const a=r.points[i-1],b=r.points[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.01)continue;parts.push({a,b,L,start:total});total+=L}if(total<42)continue;
   const count=Math.min(r.core?3:4,Math.max(1,Math.floor(total/85)));
-  for(let i=0;i<count;i++){const bike=(i%3===1)||(count===1&&R()<.30);const g=vehicle(bike);(r.core?core:outer).add(g);vehicles.push({g,parts,total,phase:R()*total*2,speed:bike?5.2+R()*2.2:8+R()*3,offset:Math.min(2.1,r.width*.23)});stats[bike?'bikes':'cars']++}
+  for(let i=0;i<count;i++){const bike=(i%3===1)||(count===1&&R()<.30);const g=vehicle(bike);vehicles.push({g,group:r.core?core:outer,visible:true,road:r,index:vehicles.length,parts,total,phase:R()*total*2,speed:bike?5.2+R()*2.2:8+R()*3,offset:Math.min(2.1,r.width*.23)});stats[bike?'bikes':'cars']++}
  }
+ // Shared dynamic batches instead of a draw call for every wheel/window.
+ const fleetMaterial=material(0xffffff);
+ const fleetBatches=[core,outer].map(group=>{
+  const members=vehicles.filter(v=>v.group===group);
+  const mesh=new THREE.InstancedMesh(boxGeom,fleetMaterial,members.reduce((sum,v)=>sum+v.g.children.length,0));
+  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.count=0;group.add(mesh);
+  return {group,members,mesh};
+ });
  const birds=[];
  for(let i=0;i<12;i++){const g=new THREE.Group();const mat=material(0x414a4e);const body=cuboid(g,0,0,0,.23,.20,.62,mat);const l=new THREE.Group(),r=new THREE.Group();cuboid(l,-.47,0,0,1.02,.07,.28,mat);cuboid(r,.47,0,0,1.02,.07,.28,mat);g.add(l,r);core.add(g);birds.push({g,l,r,phase:R()*6.28,rad:18+R()*45,y:31+R()*35,x:-100+R()*220,z:-40+R()*100});stats.birds++}
- function frame(t,dt,night=0){const seconds=t/1000;lampMat.emissiveIntensity=night*3.8;
-  for(const v of vehicles){if(!v.g.parent.visible)continue;let q=(v.phase+seconds*v.speed)%(2*v.total),sign=q<v.total?1:-1;let s=q<v.total?q:2*v.total-q;const part=v.parts.find(p=>s<=p.start+p.L)||v.parts[v.parts.length-1],k=Math.max(0,Math.min(1,(s-part.start)/part.L)),dx=(part.b[0]-part.a[0])/part.L*sign,dz=(part.b[1]-part.a[1])/part.L*sign;v.g.position.set(part.a[0]+(part.b[0]-part.a[0])*k-dz*v.offset,.06,part.a[1]+(part.b[1]-part.a[1])*k+dx*v.offset);v.g.rotation.y=Math.atan2(-dx,-dz)}
-  for(const b of birds){const a=b.phase+seconds*.24;b.g.position.set(b.x+Math.cos(a)*b.rad,b.y+Math.sin(a*2)*2,b.z+Math.sin(a)*b.rad);b.g.rotation.y=-a;const flap=Math.sin(seconds*6+b.phase)*.55;b.l.rotation.z=flap;b.r.rotation.z=-flap}
+ function frame(t,dt,night=0,activity=1,managed=null,quality="high"){const seconds=t/1000;lampMat.emissiveIntensity=night*3.8;
+  for(const v of vehicles){v.visible=(!managed||!managed(v.road))&&((v.index*37)%100)<activity*100;if(!v.group.visible||!v.visible)continue;let q=(v.phase+seconds*v.speed)%(2*v.total),sign=q<v.total?1:-1;let s=q<v.total?q:2*v.total-q;const part=v.parts.find(p=>s<=p.start+p.L)||v.parts[v.parts.length-1],k=Math.max(0,Math.min(1,(s-part.start)/part.L)),dx=(part.b[0]-part.a[0])/part.L*sign,dz=(part.b[1]-part.a[1])/part.L*sign;v.g.position.set(part.a[0]+(part.b[0]-part.a[0])*k-dz*v.offset,.06,part.a[1]+(part.b[1]-part.a[1])*k+dx*v.offset);v.g.rotation.y=Math.atan2(-dx,-dz)}
+  for(const {group,members,mesh} of fleetBatches){if(!group.visible)continue;let n=0;for(const v of members){if(!v.visible)continue;v.g.updateMatrixWorld(true);for(const part of v.g.children){mesh.setMatrixAt(n,part.matrixWorld);mesh.setColorAt(n,part.material.color);n++;}}mesh.count=n;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
+  for(let i=0;i<birds.length;i++){const b=birds[i];b.g.visible=quality!=="low"||i<4;if(!b.g.visible)continue;const a=b.phase+seconds*.24;b.g.position.set(b.x+Math.cos(a)*b.rad,b.y+Math.sin(a*2)*2,b.z+Math.sin(a)*b.rad);b.g.rotation.y=-a;const flap=Math.sin(seconds*6+b.phase)*.55;b.l.rotation.z=flap;b.r.rotation.z=-flap}
  }
  return {stats,frame,vehicles,birds};
 }
