@@ -16,11 +16,11 @@
     <main class="container mx-auto px-4 py-10 max-w-5xl">
         <p class="text-sm text-gray-500 mb-3"><a href="../index.html" class="text-primary">演示</a> / <a href="index.html" class="text-primary">机器人经典</a> / RRT</p>
         <h1 class="text-3xl font-bold mb-3">RRT 绕障</h1>
-        <p class="text-gray-600 mb-4">扩展时检查整段边是否撞墙，树不会穿过去。窄通道迫使树先向下再穿门。黄点是当前随机采样。点画布改终点。</p>
+        <p class="text-gray-600 mb-4">每次扩展不超过最大步长；若采样点更近，就只走到该点。检查整段边是否撞墙，树不会穿过去。窄通道迫使树先向下再穿门。黄点是当前随机采样。点画布改终点。</p>
         <div class="demo-toolbar">
             <button id="run" class="bg-primary text-white">生长</button>
             <button id="reset" class="border">重置</button>
-            <label>步长 <input id="stepLen" type="range" min="8" max="28" value="16"></label>
+            <label>最大步长 <input id="stepLen" type="range" min="8" max="28" value="16"></label>
             <label>目标偏向 <input id="bias" type="range" min="0" max="40" value="12" data-scale="0.01" data-digits="2"></label>
             <label>速度 <input id="speed" type="range" min="1" max="40" value="16"></label>
             <span id="status" class="text-sm text-gray-500"></span>
@@ -92,13 +92,15 @@
             const ry = aimGoal ? goal.y : 20 + Math.random() * (H - 40);
             sample = { x: rx, y: ry };
             const i = nearest(rx, ry), n = nodes[i];
-            const dx = rx - n.x, dy = ry - n.y, len = Math.hypot(dx, dy) || 1;
+            const dx = rx - n.x, dy = ry - n.y, len = Math.hypot(dx, dy);
+            if (len < 1e-9) return false; // The sample is already in the tree.
             const stepLen = DemoKit.rangeValue('stepLen');
-            const x = n.x + stepLen * dx / len, y = n.y + stepLen * dy / len;
+            const scale = Math.min(1, stepLen / len);
+            const x = scale === 1 ? rx : n.x + scale * dx, y = scale === 1 ? ry : n.y + scale * dy;
             if (blocked(n.x, n.y, x, y)) return false;
             nodes.push({ x, y, parent: i });
             if (Math.hypot(x - goal.x, y - goal.y) < 22 && !blocked(x, y, goal.x, goal.y)) {
-                path = [{ x: goal.x, y: goal.y }];
+                path = x === goal.x && y === goal.y ? [] : [{ x: goal.x, y: goal.y }];
                 let k = nodes.length - 1;
                 while (k >= 0) { path.push(nodes[k]); k = nodes[k].parent; }
                 growing = false;
@@ -107,8 +109,17 @@
             }
             return false;
         }
+        function sameStartGoal() {
+            return Math.hypot(goal.x - start.x, goal.y - start.y) < 1e-9;
+        }
+        function finishAtStart() {
+            path = [{ ...start }]; growing = false;
+            status.textContent = '起点与终点重合，无需生长';
+            draw();
+        }
         async function grow() {
             if (growing) return;
+            if (sameStartGoal()) { finishAtStart(); return; }
             growing = true;
             const run = ++generation;
             status.textContent = '生长中';
@@ -128,6 +139,7 @@
         function clearRun(message) {
             generation += 1;
             growing = false; nodes = [{ ...start, parent: -1 }]; path = []; sample = null;
+            if (sameStartGoal()) { finishAtStart(); return; }
             status.textContent = message;
             draw();
         }
