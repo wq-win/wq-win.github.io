@@ -1,23 +1,52 @@
 (() => {
     const dialog = document.getElementById('life-viewer');
     if (!dialog || typeof dialog.showModal !== 'function') return;
-    const photo = document.getElementById('life-full-photo');
+    let photo = document.getElementById('life-full-photo');
     const counter = document.getElementById('life-viewer-count');
     const previous = document.getElementById('life-prev');
     const next = document.getElementById('life-next');
     const close = document.getElementById('life-close');
     const stage = dialog.querySelector('.life-stage');
+    const feedback = document.getElementById('life-photo-feedback');
+    const status = document.getElementById('life-photo-status');
+    const retry = document.getElementById('life-photo-retry');
     let links = [];
     let index = 0;
     let invoker = null;
     let swipe = null;
+    let retrySerial = 0;
 
-    function show(i) {
+    function show(i, forceReload = false) {
         if (i < 0 || i >= links.length) return;
         index = i;
         const link = links[i];
-        photo.alt = link.querySelector('img').alt;
-        photo.src = link.href;
+        // A fresh image owns each request; stale events cannot update a newer selection.
+        const pending = document.createElement('img');
+        pending.id = 'life-full-photo';
+        pending.alt = link.querySelector('img').alt;
+        pending.hidden = true;
+        photo.removeAttribute('src');
+        photo.replaceWith(pending);
+        photo = pending;
+        if (document.activeElement === retry) close.focus();
+        retry.hidden = true;
+        status.textContent = '正在加载照片…';
+        feedback.hidden = false;
+        const isCurrent = () => dialog.open && photo === pending;
+        pending.addEventListener('load', () => {
+            if (!isCurrent()) return;
+            pending.hidden = false;
+            feedback.hidden = true;
+            status.textContent = '';
+        }, { once: true });
+        pending.addEventListener('error', () => {
+            if (!isCurrent()) return;
+            status.textContent = '照片加载失败，请重试。';
+            retry.hidden = false;
+        }, { once: true });
+        const url = new URL(link.href);
+        if (forceReload) url.searchParams.set('retry', `${Date.now()}-${++retrySerial}`);
+        pending.src = url.href;
         counter.textContent = `第 ${i + 1} 张，共 ${links.length} 张`;
         previous.setAttribute('aria-disabled', String(i === 0));
         next.setAttribute('aria-disabled', String(i === links.length - 1));
@@ -42,9 +71,16 @@
     close.addEventListener('click', () => dialog.close());
     previous.addEventListener('click', () => show(index - 1));
     next.addEventListener('click', () => show(index + 1));
+    retry.addEventListener('click', () => show(index, true));
     dialog.addEventListener('close', () => {
+        if (dialog.open) return;
         document.documentElement.classList.remove('life-viewer-open');
+        photo.hidden = true;
         photo.removeAttribute('src');
+        photo.alt = '';
+        feedback.hidden = true;
+        status.textContent = '';
+        retry.hidden = true;
         swipe = null;
         if (invoker?.isConnected) invoker.focus({ preventScroll: true });
         invoker = null;

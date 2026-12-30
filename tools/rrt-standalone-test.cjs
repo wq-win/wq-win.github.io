@@ -9,14 +9,14 @@ const html = fs.readFileSync(path.join(root, 'game/robot-classic/rrt.html'), 'ut
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const kit = fs.readFileSync(path.join(root, 'game/js/demo-kit.js'), 'utf8');
 
-function setup() {
+function setup(random=()=>0) {
     const timers = [], ctx = new Proxy({}, { get: (o, k) => o[k] || (() => {}) });
     const canvas = {style:{}, getContext:()=>ctx, getBoundingClientRect:()=>({width:900,height:520,left:0,top:0})};
     const nodes = {c:canvas, status:{textContent:''}, run:{}, reset:{}, speed:{value:'36',dataset:{}},
         bias:{value:'12',dataset:{scale:'0.01'}}, stepLen:{value:'16',dataset:{}}};
     let samples=0;
     const env=vm.createContext({document:{readyState:'loading',addEventListener(){},getElementById:id=>nodes[id]},
-        Math:Object.assign(Object.create(Math), {random() { samples++; return 0; }}),
+        Math:Object.assign(Object.create(Math), {random() { samples++; return random(); }}),
         SeriesChrome:{mount(){}},setTimeout:fn=>timers.push(fn)});
     env.window=env;
     vm.runInContext(kit,env);vm.runInContext(source,env);
@@ -81,5 +81,35 @@ function setup() {
     assert.doesNotMatch(reset.nodes.status.textContent,/不可达|生长中/);
     reset.point(175,260);reset.nodes.run.onclick();await reset.drain();
     assert.match(reset.nodes.status.textContent,/^到达，节点 /);
-    console.log('Standalone RRT: canceled final/intermediate callbacks, blocked goals, sample cap, and collision-checked success passed (modeled).');
+    for(const stepLen of [16,28]){
+        const near=setup();near.nodes.stepLen.value=String(stepLen);near.point(72,260);
+        near.nodes.run.onclick();
+        assert.equal(near.samples,1);
+        assert.equal(near.read('nodes.length'),2);
+        assert.equal(near.read('path.length'),2);
+        assert.equal(near.read('path[0].x'),72);
+        assert.equal(near.read('path.at(-1).x'),70);
+        assert.equal(near.read('Math.hypot(path[0].x-path[1].x,path[0].y-path[1].y)'),2);
+    }
+    const zero=setup();zero.point(70,260);zero.nodes.run.onclick();
+    assert.equal(zero.samples,0);assert.match(zero.nodes.status.textContent,/重合/);
+    assert.equal(zero.read('path.length'),1);assert.equal(zero.read('nodes.length'),1);
+    // A repeated sample at an existing vertex must not append a zero-length edge.
+    const duplicate=setup();duplicate.read('goal={...start}');
+    assert.equal(duplicate.read('step()'),false);assert.equal(duplicate.read('nodes.length'),1);
+    // The first wall begins at x=210: extending past the near goal x=205 would hit it.
+    const wall=setup();wall.point(205,260);wall.nodes.stepLen.value='28';
+    wall.read('nodes.push({x:198,y:260,parent:0})');
+    assert.equal(wall.read('blocked(198,260,226,260)'),true);
+    assert.equal(wall.read('step()'),true);assert.equal(wall.read('path[0].x'),205);
+    assert.equal(wall.read('path.slice(1).every((p,i)=>!blocked(p.x,p.y,path[i].x,path[i].y))'),true);
+    for(const stepLen of [16,28]) for(let seed=0;seed<100;seed++){
+        let n=seed;const seeded=setup(()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296));
+        seeded.nodes.stepLen.value=String(stepLen);
+        assert.equal(seeded.read('(()=>{for(let i=0;i<4000;i++)if(step())return true;return false})()'),true);
+        assert.equal(seeded.read('nodes.slice(1).every(n=>!blocked(nodes[n.parent].x,nodes[n.parent].y,n.x,n.y))'),true);
+        assert.equal(seeded.read('path.slice(1).every((p,i)=>!blocked(p.x,p.y,path[i].x,path[i].y))'),true);
+        assert.equal(seeded.read('path[0].x'),830);assert.equal(seeded.read('path.at(-1).x'),70);
+    }
+    console.log('Standalone RRT: canceled final/intermediate callbacks, blocked goals, sample cap, near goal, zero distance, duplicate samples, near-wall, and 200 seeded collision-checked successes passed (modeled).');
 })().catch(error=>{console.error(error);process.exitCode=1;});
