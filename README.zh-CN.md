@@ -46,7 +46,7 @@
 ### 三维世界
 
 [三维世界](https://wq-win.github.io/world/)是独立栏目，首个[街区漫游](https://wq-win.github.io/world/neighborhood.html)为虚构 WebGL 原型，支持鸟瞰、步行、建筑选择、碰撞和范围扩展。小区 240 × 200 米（10 栋），扩展后 496 × 440 米（18 栋），保持米制坐标和原有建筑比例；不是任何实际地图。Three.js 随页面打包，保留 [MIT 许可证](world/THREE-LICENSE.txt)；[源代码和复现说明](tools/world-src/README.md)。
-[临川府三维街区 V5](https://wq-win.github.io/world/linchuan.html)基于开放地图建筑底面，固定米制坐标覆盖 1950 × 1500 米、775 个轮廓，支持天气、模拟车流与行人、原创背景音乐。楼高、外观、入口位置为示意，模型编号非实际楼号。[数据与许可](world/linchuan-data-license.txt)。
+[临川府三维街区 V5](https://wq-win.github.io/world/linchuan.html)基于开放地图建筑底面，固定米制坐标覆盖 1950 × 1500 米、775 个轮廓，支持天气、模拟车流与行人、原创背景音乐。先呈现两园，后台准备周边街区；12 组模拟牵狗散步人员、128 个示意道路井盖在近景或步行视角呈现，可一键观察。楼高、外观、入口位置为示意，模型编号非实际楼号。[数据与许可](world/linchuan-data-license.txt)。
 
 
 ### 算法交互演示
@@ -70,6 +70,8 @@
 - [好友联机](https://wq-win.github.io/game/#friend-rooms-title)：三人跑得快、2–4 人南昌麻将（也可单机）；输入六位房间码即可加入。
 - [斗地主残局](https://wq-win.github.io/game/doudizhu.html)：16 关一对一明牌残局，提供策略提示、重开确认、通关进度保存，以及明确的重试／下一关操作。提示只选牌，不自动出牌；搜索达到上限时，会标明提示仅为合法参考，不保证获胜。
 - [蜘蛛纸牌](https://wq-win.github.io/game/spider.html)、[数独](https://wq-win.github.io/game/sudoku.html)、[江湖 Slay](https://wq-win.github.io/game/jianghu-slay/)
+
+各独立游戏及算法交互演示统一提供播放器式全屏入口；支持的触屏浏览器会尝试横屏，不支持系统全屏时则在网页内沉浸显示并提示旋转手机。切换或退出不会重新开局或清除进度。
 
 跑得快与斗地主残局使用统一的蓝金牌桌风格、原创人物画像和 J／Q／K 宫廷牌面。素材来源见[素材说明](game/assets/paodekuai/README.md)。
 
