@@ -1,4 +1,4 @@
-# Linchuan V5
+# Linchuan living city — first pilot
 Public map geometry in `world/linchuan-data.js`; attribution and limits in `world/linchuan-data-license.txt`.
 Run `npm ci` then `node build.cjs` from this directory to rebuild `world/linchuan-app.js`.
 The public page is `world/linchuan.html`. Serve the repository with a static HTTP server;
@@ -6,3 +6,11 @@ the app is a browser ES module. Original music is `world/linchuan-ambient.mp3` (
 The original model's geometric coordinates are retained, and the separate fictional scene is unchanged.
 
 The estate geometry renders first and surrounding building meshes are prepared progressively. The street detail module adds original simulated manhole decals and animated dog walkers at close range; their positions are illustrative and do not indicate surveyed utility infrastructure.
+
+
+## Living city pilot
+The same original 775 footprints and metric coordinates are retained. The guided pilot runs 889.29 m along mapped Zhongling Avenue centerline segments and ends beside Yingfeng Park, not at an asserted park entrance. Two simulated signal heads share one control cycle at the modeled split-carriageway junction. East/west and north/south scheduled motions, waiting and bus dwell are illustrative and are not real transit routes, signals, speed limits or navigation. Generic traffic is replaced only on the managed simulated segments; other roads retain illustrative movement. Morning/day/evening/night change resident and vehicle density, joggers and a simulated breakfast kiosk. Roadside furnishings and wet-road details are procedural. No real building numbers, new road connections or actual shop/stop locations are asserted.
+
+The guided camera advances through acceleration, stop, green and arrival; pause freezes the journey clock, exit restores the previous view, and arrival returns to free walking at a checked model location. Auto quality uses a lower pixel ratio on mobile, with manual balanced/high choices. Generic and managed traffic use instanced batches; outer guide preparation yields between batches. All quality levels preserve map geometry and simulation rules.
+
+Run `npm run test:world` from repository root to verify path integrity, arrival clearance, time profiles, red/green stopping, bus dwell and controlled traffic clearance. Browser QA should exercise 320/390/1366 px, time/quality changes, complete tour, pause/exit, weather/fullscreen, and scoped building/pedestrian details. Sample timings on a software renderer are not handset frame rates.

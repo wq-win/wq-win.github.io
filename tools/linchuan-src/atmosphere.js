@@ -27,7 +27,7 @@ export function installAtmosphere(THREE, scene,camera,sun,hemi,{lat,lon,tz=8,rad
   state.lunar={altitude:deg(lun.altitude),azimuth:az(lun.azimuth)};state.lit=phase.fraction;state.precip=c.precip;
   const day=THREE.MathUtils.smoothstep(s.y,-.16,.18), twilight=Math.exp(-Math.pow((s.y+.025)/.12,2));
   skyU.day.value=day;skyU.twilight.value=twilight;skyU.cloud.value=c.cloud;skyU.moonPhase.value=phase.fraction;
-  const brightness=day*(1-c.cloud*.57);state.day=day;hemi.intensity=.62+1.5*brightness;hemi.color.set(day>.25?0xd9edff:0x6784bb);
+  const brightness=day*(1-c.cloud*.57);state.day=day;hemi.intensity=.89+1.23*brightness;hemi.color.set(day>.25?0xd9edff:0x8da5d1);
   sun.intensity=(s.y>0?1.9*brightness:.16*phase.fraction*Math.max(0,l.y));sun.color.set(twilight>.45?0xffb47a:day>.25?0xfff2db:0xb7d0ff);sun.position.copy((s.y>0?s:l).clone().multiplyScalar(400));sun.target.position.set(0,0,0);
   scene.fog.color.setRGB(.05+day*.62,.08+day*.69,.13+day*.73);scene.fog.near=radius*.68*c.fog;scene.fog.far=radius*2.4*c.fog;
   $('sceneClock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
