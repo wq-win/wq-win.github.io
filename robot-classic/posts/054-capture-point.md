@@ -2,7 +2,7 @@
 
 [总览](00-发展时间线总览.md) · [目录](README.md) · [上一篇](053-graphslam.md) · [下一篇](055-gmap.md)
 
-**论文**：Jerry Pratt、John Carff、Sergey Drakunov、Ambarish Goswami，*Capture Point: A Step toward Humanoid Push Recovery*，Humanoids 2006，200–207。[DOI](https://doi.org/10.1109/ICHR.2006.321385) · [作者上传全文](https://www.researchgate.net/publication/224060461_Capture_Point_A_Step_toward_Humanoid_Push_Recovery) · [八页原稿镜像](https://scispace.com/pdf/capture-point-a-step-toward-humanoid-push-recovery-12jssfk8t5.pdf)。年份按正式会议记录，平台上传时间不作为发表年份。
+**论文**：Jerry Pratt、John Carff、Sergey Drakunov、Ambarish Goswami，*Capture Point: A Step toward Humanoid Push Recovery*，Humanoids 2006，200–207。[DOI](https://doi.org/10.1109/ICHR.2006.321385) · [作者上传全文](https://www.researchgate.net/publication/224060461_Capture_Point_A_Step_toward_Humanoid_Push_Recovery) · [CMU 课程公开的八页会议原稿](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf)。年份按正式会议记录，平台上传时间不作为发表年份。
 
 ### 先接住前作的问题
 
@@ -48,7 +48,7 @@ $$E=\tfrac12\dot r^2-\tfrac12\omega^2r^2$$
 
 **教学延迟例**取 $\omega=3\,\mathrm{s}^{-1},p=0,\xi_0=0.1$米；0.3秒后捕获位置约0.246米。最大可达落脚位置若只有0.2米，“现在的捕获点够得到”仍不表示摆腿完成时可以捕获。正确条件还需落脚时间、腿长和摆腿动力学。
 
-本篇承接[LIPM](027-lipm.md)，与[ZMP预瞄](047-preview-zmp.md)共享动力学却解决不同问题：一个问受扰后能在哪里停住，一个问怎样跟随已给支撑计划。[作者上传原文摘要及图注](https://www.researchgate.net/publication/224060461_Capture_Point_A_Step_toward_Humanoid_Push_Recovery)展示平面简模的角动量与迈步仿真；“捕获区域扩大”依赖飞轮角度、角速度、力矩和地面反力边界，不能当作无限次甩臂的免费稳定能力。
+本篇承接[LIPM](027-lipm.md)，与[ZMP预瞄](047-preview-zmp.md)共享动力学却解决不同问题：一个问受扰后能在哪里停住，一个问怎样跟随已给支撑计划。[会议原稿第 VI–VIII 节](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=6)展示平面简模的角动量与迈步仿真；“捕获区域扩大”依赖飞轮角度、角速度、力矩和地面反力边界，不能当作无限次甩臂的免费稳定能力。
 
 ### 方法二：角动量为什么把一个点变成区域
 
@@ -135,17 +135,17 @@ $$\frac{f_x}{f_z}=\frac{x}{z_0}-\frac{\tau_h}{mgz_0}.$$
 
 ### 五组证据及其适用范围
 
-图 3、5、6、8 可直接打开作者上传的独立原图页；其余图从[作者上传的完整原稿](https://www.researchgate.net/publication/224060461_Capture_Point_A_Step_toward_Humanoid_Push_Recovery)的第 III、VI、VIII 节按图号对照。相图横轴是无量纲位置、纵轴是无量纲速度，虚线界限还固定了飞轮的初始角速度。
+在 CMU 足式运动课程公开的[八页会议原稿](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf)中，可按 PDF 阅读器的一基页码直接核对：[图 2](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=2)、[图 3–5](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=6)、[图 6–7](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=7)、[图 8–9](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=8)。这些是该公开原稿的页码，不是 IEEE 出版版页码；本页未内嵌的原图仍保留单独核对入口。相图横轴是无量纲位置、纵轴是无量纲速度，虚线界限还固定了飞轮的初始角速度。
 
 **图 2：三种恢复策略。** 通过区域和支撑范围的相交关系说明何时不用迈步、何时需要迈步、何时一步不足。这是几何与动力学概念图，不能直接当成未知地面上任意机器人可执行的检测器。
 
-**[图 3](https://www.researchgate.net/figure/Phase-portrait-of-Linear-Inverted-Pendulum-Model-with-expanded-Capture-Region-dotted_fig1_224060461)、第 VI 节：角动量扩展可恢复状态。** 轨迹有时跑到图示边界外，作者专门说明：图中边界假定初始飞轮角速度为零，而轨迹运行中飞轮已有角速度。状态空间投影省略了一个重要变量，因此不能看到二维轨迹越界就宣称理论失效，也不能把该图当所有角速度共同适用的界。
+**[图 3](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=6)、第 VI 节：角动量扩展可恢复状态。** 轨迹有时跑到图示边界外，作者专门说明：图中边界假定初始飞轮角速度为零，而轨迹运行中飞轮已有角速度。状态空间投影省略了一个重要变量，因此不能看到二维轨迹越界就宣称理论失效，也不能把该图当所有角速度共同适用的界。
 
-**图 4 与 [图 5](https://www.researchgate.net/figure/ariation-of-the-Capture-Region-for-x-0-0-5-as-the-maximum-dimensionless-flywheel_fig3_224060461)：提高一个参数会遇到收益递减。** 固定角度范围增加最大力矩，或固定力矩增加角度范围，捕获区域都有渐近限制。它支持身体和电机联合设计的必要性，不支持“电机足够大便能抵抗任意推力”。地面摩擦还会进一步限制允许力矩。
+**[图 4](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=6) 与 [图 5](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=6)：提高一个参数会遇到收益递减。** 固定角度范围增加最大力矩，或固定力矩增加角度范围，捕获区域都有渐近限制。它支持身体和电机联合设计的必要性，不支持“电机足够大便能抵抗任意推力”。地面摩擦还会进一步限制允许力矩。
 
-**[图 6](https://www.researchgate.net/figure/Time-elapsed-image-sequence-showing-the-simulated-robot-recover-from-a-disturbance-by_fig4_224060461) 与[图 7](#rc-54-figure-7)：原地身体恢复。** 冲击在 0.5 秒发生，把速度提高至 0.2 m/s；身体运动约在 0.8 秒完成，无需迈步。正文报告动作后轨道能量接近零到三位小数。这里的“接近零”是模型量，不是通用跌倒概率或传感定位误差。
+**[图 6](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=7) 与[图 7](#rc-54-figure-7)：原地身体恢复。** 冲击在 0.5 秒发生，把速度提高至 0.2 m/s；身体运动约在 0.8 秒完成，无需迈步。正文报告动作后轨道能量接近零到三位小数。这里的“接近零”是模型量，不是通用跌倒概率或传感定位误差。
 
-**[图 8](https://www.researchgate.net/figure/Time-elapsed-image-sequence-showing-the-robot-stop-walking-in-a-single-step-by-lunging_fig5_224060461)、图 9 与第 VIII.B 节：一步停止并未测试能力极限。** 步行停止命令约在 3.9 秒发出，身体动作约在 4.25 秒完成。作者明确说两次仿真都未用满 100 Nm 和最大身体角，脚原本就在捕获区域内；他们固定由全限值得出的动作时间，再求实际需要的力矩。因此案例验证内部可行点，不证明边界附近也具有同样鲁棒余量。
+**[图 8](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=8)、[图 9](https://www.cs.cmu.edu/~cga/legs/Pratt_Goswami_Humanoids2006.pdf#page=8) 与第 VIII.B 节：一步停止并未测试能力极限。** 步行停止命令约在 3.9 秒发出，身体动作约在 4.25 秒完成。作者明确说两次仿真都未用满 100 Nm 和最大身体角，脚原本就在捕获区域内；他们固定由全限值得出的动作时间，再求实际需要的力矩。因此案例验证内部可行点，不证明边界附近也具有同样鲁棒余量。
 
 ## 五、保留摆腿时间、角动量预算与接触可行性
 
